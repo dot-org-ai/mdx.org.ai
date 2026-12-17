@@ -48,6 +48,28 @@ await deploy({
 })
 ```
 
+## Read Gherkin contracts
+
+Put ordinary Gherkin inside a top-level `gherkin` fence in an MDX, MDXLD or Markdown document.
+
+```gherkin
+Feature: Support
+  Scenario: A customer reopens a ticket
+    Given a customer confirmed an answer
+    When the customer reopens the ticket on day 3
+    Then the agent earns no resolution credit
+```
+
+Run `mdxe gherkin support.mdx --json` to get Cucumber syntax trees and expanded scenarios, including tags, source lines, tables and doc strings. Use `--format text` to list cases. Plain `.feature` files and Cucumber's heading-based `.feature.md` format work too.
+
+```ts
+import { compileGherkin } from 'mdxe/gherkin'
+
+const { documents, cases } = compileGherkin(source, { uri: 'support.mdx' })
+```
+
+Compilation reads the document as data. It never loads imports from the document, renders JSX, runs steps or issues a verdict. Missing cases, empty outlines and unclosed Gherkin fences are errors. Consumers supply the vocabulary and check each expanded step before running it.
+
 ## API Reference
 
 ### `deploy(options)`

@@ -33,11 +33,12 @@ function parseYaml(yaml: string): MDXLDData {
       const key = current.key
 
       if (key && Array.isArray(parent[key])) {
-        if (value.includes(':')) {
-          // Nested object in array
+        const separator = value.search(/:(?:\s|$)/)
+        if (separator > 0) {
+          // Split once so source-qualified IDs and URLs survive intact.
           const obj: Record<string, unknown> = {}
-          const [k, v] = value.split(':').map((s) => s.trim())
-          if (k) obj[k] = parseValue(v || '')
+          const keyName = value.slice(0, separator).trim()
+          obj[keyName] = parseValue(value.slice(separator + 1).trim())
           ;(parent[key] as unknown[]).push(obj)
           stack.push({ indent, obj, key })
         } else {

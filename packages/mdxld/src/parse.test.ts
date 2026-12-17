@@ -234,6 +234,20 @@ tags:
       expect(doc.data.tags).toEqual(['one', 'two', 'three'])
     })
 
+    it('preserves colons in the first field of a list item and in plain scalar IDs', () => {
+      const doc = parse(`---
+rows:
+  - id: demo-mls:701
+    listPrice: 319000
+  - id: "https://jobs.test:8080/listings/702"
+sources:
+  - demo-mls:701
+---
+`)
+      expect(doc.data.rows).toEqual([{ id: 'demo-mls:701', listPrice: 319000 }, { id: 'https://jobs.test:8080/listings/702' }])
+      expect(doc.data.sources).toEqual(['demo-mls:701'])
+    })
+
     it('should parse nested objects', () => {
       const content = `---
 author:
