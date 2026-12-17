@@ -813,6 +813,11 @@ export async function runNotebook(options: NotebookOptions): Promise<void> {
     // Serve notebook UI
     if (url.pathname === '/' || url.pathname.endsWith('.html')) {
       const doc = documents[0] // For now, serve first document
+      if (!doc) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
+        res.end('No MDX documents found')
+        return
+      }
       res.setHeader('Content-Type', 'text/html')
       res.end(generateNotebookHtml(doc))
       return
@@ -897,7 +902,6 @@ async function executeCode(
   context: Record<string, unknown>
 ): Promise<Array<{ type: string; data: unknown; timestamp: number }>> {
   const outputs: Array<{ type: string; data: unknown; timestamp: number }> = []
-  const startTime = Date.now()
 
   // Capture console output
   const logs: string[] = []
@@ -941,11 +945,12 @@ async function executeCode(
     // This is a simple heuristic that works for typical notebook code
     const lines = trimmedCode.split('\n')
     let lastLineIndex = lines.length - 1
+    let lastLine = ''
 
     // Find the last non-empty, non-comment line
     while (lastLineIndex >= 0) {
-      const line = lines[lastLineIndex].trim()
-      if (line && !line.startsWith('//') && !line.startsWith('/*')) {
+      lastLine = lines[lastLineIndex]?.trim() ?? ''
+      if (lastLine && !lastLine.startsWith('//') && !lastLine.startsWith('/*')) {
         break
       }
       lastLineIndex--
@@ -953,8 +958,6 @@ async function executeCode(
 
     let transformedCode = code
     if (lastLineIndex >= 0) {
-      const lastLine = lines[lastLineIndex].trim()
-
       // Check if it's a block-ending statement
       const endsWithBrace = lastLine.endsWith('{') || lastLine.endsWith('}')
 
@@ -1037,9 +1040,7 @@ async function executeCode(
     // Add result if not undefined
     if (result !== undefined) {
       // Detect output type
-      let type = 'text'
       if (Array.isArray(result) && result.length > 0 && typeof result[0] === 'object') {
-        type = 'table'
         outputs.push({
           type: 'table',
           data: {

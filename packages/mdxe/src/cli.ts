@@ -899,7 +899,7 @@ function extractTestBlocks(content: string): { name: string; code: string; impor
   while ((match = codeBlockRegex.exec(content)) !== null) {
     testIndex++
     const name = match[1] || `test ${testIndex}`
-    const rawCode = match[2].trim()
+    const rawCode = match[2]!.trim() // The code capture is required, including for an empty block.
 
     // Extract imports from this test block
     const { imports, codeWithoutImports } = extractImports(rawCode)
@@ -926,7 +926,7 @@ function extractScriptBlocks(content: string): { name: string; code: string; imp
   while ((match = codeBlockRegex.exec(content)) !== null) {
     scriptIndex++
     const name = match[1] || `script ${scriptIndex}`
-    const rawCode = match[2].trim()
+    const rawCode = match[2]!.trim() // The code capture is required, including for an empty block.
 
     // Extract imports from this script block
     const { imports, codeWithoutImports } = extractImports(rawCode)
@@ -1115,14 +1115,14 @@ function getDbConfig(db: CliOptions['db'], _target: CliOptions['target']): { pro
  * This unified model ensures tests produce identical results across all runtimes
  * since they all execute in the same workerd environment.
  */
-function generateTestMatrix(target: CliOptions['target'], db: CliOptions['db']): Array<{ target: string; db: string }> {
+function generateTestMatrix(target: CliOptions['target'], db: CliOptions['db']) {
   // All targets use workerd - order reflects the recommended default (workers first)
-  const targets = target === 'all' ? ['workers', 'node', 'bun'] : [target]
-  const dbs = db === 'all'
+  const targets: Exclude<CliOptions['target'], 'all'>[] = target === 'all' ? ['workers', 'node', 'bun'] : [target]
+  const dbs: Exclude<CliOptions['db'], 'all'>[] = db === 'all'
     ? ['memory', 'fs', 'sqlite', 'sqlite-do', 'clickhouse']
     : [db]
 
-  const matrix: Array<{ target: string; db: string }> = []
+  const matrix: Array<{ target: typeof targets[number]; db: typeof dbs[number] }> = []
 
   for (const t of targets) {
     for (const d of dbs) {
@@ -1238,8 +1238,12 @@ export async function runTest(options: CliOptions): Promise<void> {
       console.log('─'.repeat(40))
     }
 
-    // Get db config for this combination
-    const dbConfig = getDbConfig(combo.db as CliOptions['db'], combo.target as CliOptions['target'])
+    // The CLI extends the base evaluation SDK with the selected matrix entry.
+    const matrixSdk = {
+      ...sdkConfig,
+      db: getDbConfig(combo.db, combo.target),
+      target: combo.target,
+    }
 
   // Run each test file
   for (const filePath of testFiles) {
@@ -1271,11 +1275,7 @@ export async function runTest(options: CliOptions): Promise<void> {
     const startTime = Date.now()
     const result = await evaluate({
       tests: testCode,
-      sdk: {
-        ...sdkConfig,
-        db: dbConfig,
-        target: combo.target,
-      },
+      sdk: { ...matrixSdk },
       imports,
     })
 
@@ -1630,7 +1630,7 @@ async function runDbCommand(options: CliOptions): Promise<void> {
   const db = await import('./commands/db.js')
 
   // Map mdxe CliOptions to DbCliOptions
-  const dbOptions: db.DbCliOptions = {
+  const dbOptions: Parameters<typeof db.runDev>[0] = {
     command: options.command === 'db' ? 'dev'
       : options.command === 'db:server' ? 'server'
       : options.command === 'db:client' ? 'client'
