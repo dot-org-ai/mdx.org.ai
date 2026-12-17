@@ -47,6 +47,7 @@ export const CLI_COMMANDS = [
   'deploy',
   'test',
   'gherkin',
+  'spec',
   'run',
   'admin',
   'notebook',

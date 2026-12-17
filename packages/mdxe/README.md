@@ -48,6 +48,87 @@ await deploy({
 })
 ```
 
+## Compile a digital-specs feature
+
+Use `mdxe spec` for a single compact Feature. It accepts a plain YAML or JSON
+mapping, linked MDXLD frontmatter, or the English subset of Gherkin supported
+by `digital-specs/feature`. The [launch example](./examples/launch.mdx)
+expands two cases while keeping one outline in the JSON output.
+
+```mdx
+---
+$context: https://schema.org.ai
+$type: Feature
+$id: https://example.com/specs/receipts
+feature: Payment retries
+vocabulary: [orders@1]
+scenarios:
+  - scenario: Deliver the same receipt again
+    given: order A is paid
+    when: the receipt arrives again
+    then: the charge count is 1
+---
+
+# Payment retries
+
+A delayed notification should never cause a second charge.
+```
+
+```sh
+mdxe spec receipts.mdx --format text
+mdxe spec receipts.mdx --json
+mdxe spec receipts.feature --json
+```
+
+The CLI needs the MDXLD parser with `parseYaml` and the optional
+`digital-specs/feature` peer. For development with the MDX and
+[primitives](https://github.com/dot-org-ai/primitives.org.ai/tree/codex/digital-specs-mdxld/packages/digital-specs)
+branches checked out as siblings, run these from the MDX repository root
+after installing the workspace dependencies. The link points to the trusted
+compiler in the other checkout. Skip it if that peer is already installed.
+
+```sh
+pnpm --filter 'mdxe...' build
+ln -s "$PWD/../primitives.org.ai/packages/digital-specs" packages/mdxe/node_modules/digital-specs
+node packages/mdxe/dist/cli.js spec packages/mdxe/examples/launch.mdx --json
+node --test packages/mdxe/tests/spec.integration.mjs
+```
+
+In a host, supply the adapter explicitly. The host controls the assertion
+registry and the vocabulary that can turn a sentence into an operation.
+
+```ts
+import { compileSpec } from 'mdxe/spec'
+import * as compiler from 'digital-specs/feature'
+import { compileCases, type Vocabulary } from 'digital-specs'
+
+export function prepare(source: string, vocabulary: Vocabulary) {
+  const result = compileSpec(source, { uri: 'receipts.mdx', compiler })
+  return compileCases(result, { vocabulary })
+}
+```
+
+Use `then: { use: "orders/charged-once@1" }` to reuse an assertion. Pass the
+registry as `assertions` alongside `compiler`, or supply the following file
+with `--assertions registry.yaml` when iterating locally.
+
+```yaml
+orders/charged-once@1:
+  then: the charge count is 1
+```
+
+References are keys in this registry. They never load modules or fetch URLs.
+The CLI returns the authored shape, including references. The API also
+returns the rendered Gherkin, expanded cases, and syntax trees. Structured
+case locations refer to `<source>.generated.feature`, available as
+`result.gherkin`. Native Gherkin retains its source locations. Keep the MDXLD
+source for document identity, prose and comments when converting to Gherkin.
+
+The compiler rejects ambiguous sources and duplicate mapping keys. It does
+not render JSX, evaluate a document, run steps or decide what passes. An
+independent verifier must pin the expected behavior, vocabulary, identity
+and registry. A successful compile alone supplies no evidence.
+
 ## Read Gherkin contracts
 
 Put ordinary Gherkin inside a top-level `gherkin` fence in an MDX, MDXLD or Markdown document.

@@ -6,6 +6,7 @@ export default defineConfig([
     entry: {
       index: 'src/index.ts',
       gherkin: 'src/gherkin.ts',
+      spec: 'src/spec.ts',
       types: 'src/types.ts',
       sdk: 'src/sdk.ts',
       'sdk-provider': 'src/sdk-provider.ts',

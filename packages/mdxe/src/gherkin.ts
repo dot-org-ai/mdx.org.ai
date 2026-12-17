@@ -36,13 +36,18 @@ const phases = { Context: 'given', Action: 'when', Outcome: 'then', Unknown: 'un
 const plain = SourceMediaType.TEXT_X_CUCUMBER_GHERKIN_PLAIN
 const markdown = SourceMediaType.TEXT_X_CUCUMBER_GHERKIN_MARKDOWN
 
+/** @internal Shared Markdown boundary for frontmatter and top-level fences. */
+export function contractMarkdown(source: string): ReturnType<typeof fromMarkdown> {
+  return fromMarkdown(source, { extensions: [frontmatter(['yaml'])], mdastExtensions: [frontmatterFromMarkdown(['yaml'])] })
+}
+
 function blocks(source: string, uri: string) {
   if (/\.feature\.md$/i.test(uri)) return [{ source, media: markdown, line: 1 }]
   if (/\.feature$/i.test(uri)) return [{ source, media: plain, line: 1 }]
 
   // Only top-level fences count. A quoted example, a longer fence around
   // sample Markdown, a YAML literal or a JS test is not a contract.
-  const root = fromMarkdown(source, { extensions: [frontmatter(['yaml'])], mdastExtensions: [frontmatterFromMarkdown(['yaml'])] })
+  const root = contractMarkdown(source)
   const lines = source.split(/\r\n?|\n/)
   return root.children.flatMap((node) => {
     if (node.type !== 'code' || node.lang?.toLowerCase() !== 'gherkin' || !node.position) return []

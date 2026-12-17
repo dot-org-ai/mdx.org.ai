@@ -1,0 +1,29 @@
+---
+$context: https://schema.org.ai
+$type: Feature
+$id: https://example.com/specs/launch-announcement
+feature: Readers see the right launch date on each site
+vocabulary: [pages@1]
+scenarios:
+  - scenario: Read the launch announcement on the <surface> site
+    given: I am on the <surface> site
+    when: I read post "launch"
+    then:
+      - the post API returns the title "<title>"
+      - the MCP tool returns the same post and title
+      - the HTML home page shows that title and omits "<other>"
+      - the Markdown home page follows the same rule
+      - the JSON home page returns that title
+    examples:
+      - surface: preview
+        title: Doors open Friday
+        other: Doors open Monday
+      - surface: production
+        title: Doors open Monday
+        other: Doors open Friday
+---
+
+# Which launch date should readers see?
+
+Preview readers should see Friday while production readers still see Monday.
+The API, MCP tool and home page must agree on the date on each site.

@@ -59,8 +59,9 @@ function getVersion(): string {
 export interface CliOptions {
   /** The frozen render context resolved ONCE in `main` — every command reads this, never `isTTY`. */
   ctx: OutputCtx
-  command: 'dev' | 'build' | 'start' | 'deploy' | 'test' | 'gherkin' | 'run' | 'notebook' | 'tail' | 'db' | 'db:server' | 'db:client' | 'db:publish' | 'help' | 'version'
+  command: 'dev' | 'build' | 'start' | 'deploy' | 'test' | 'gherkin' | 'spec' | 'run' | 'notebook' | 'tail' | 'db' | 'db:server' | 'db:client' | 'db:publish' | 'help' | 'version'
   projectDir: string
+  assertionsFile?: string
   platform: 'do' | 'cloudflare'
   mode?: 'static' | 'opennext'
   projectName?: string
@@ -192,6 +193,7 @@ Commands:
   build               Build for production
   start               Start production server
   test                Run MDX tests with vitest
+  spec <file>         Compile a digital-specs feature, print compact data with --json
   gherkin <file>      Compile Gherkin scenarios without executing code or steps
   run <file.mdx>      Execute script blocks from an MDX file
   notebook            Launch interactive notebook for MDX files
@@ -315,6 +317,11 @@ Test Matrix Examples:
 
   # Run ALL combinations (full matrix)
   mdxe test --target all --db all
+
+Specifications:
+  mdxe spec <file> [--assertions registry.yaml] [--json]
+  Read an MDXLD Feature, YAML, JSON or one Gherkin feature as data.
+  Uses the installed digital-specs/feature compiler. No code or steps run.
 
 Gherkin:
   mdxe gherkin <file> [--json]
@@ -447,8 +454,8 @@ export function parseArgs(args: string[], ctx: OutputCtx = FAILSAFE_CTX): CliOpt
       options.command = 'start'
     } else if (cmd === 'test') {
       options.command = 'test'
-    } else if (cmd === 'gherkin') {
-      options.command = 'gherkin'
+    } else if (cmd === 'gherkin' || cmd === 'spec') {
+      options.command = cmd
     } else if (cmd === 'run') {
       options.command = 'run'
     } else if (cmd === 'deploy') {
@@ -479,11 +486,19 @@ export function parseArgs(args: string[], ctx: OutputCtx = FAILSAFE_CTX): CliOpt
   // `tail` owns its argv (`parseTailArgs`): hand it through untouched, never pre-validated here.
   if (options.command === 'tail') return options
 
-  // Only global render flags apply here. Never accept the execution flags or a default directory.
-  if (options.command === 'gherkin') {
+  // Neither data compiler accepts execution flags or a default directory.
+  if (options.command === 'spec' && args[1] === '--assertions') {
+    const file = args[2]
+    if (!file || file.startsWith('-') || args.length !== 3) {
+      throw usageError('usage: mdxe spec <file> --assertions <registry.yaml> [--json]')
+    }
+    options.assertionsFile = resolve(file)
+    args = args.slice(0, 1)
+  }
+  if (options.command === 'gherkin' || options.command === 'spec') {
     const file = args[0]
     if (!file || file.startsWith('-') || args.length !== 1) {
-      throw usageError('gherkin requires exactly one file', 'usage: mdxe gherkin <file> [--json]')
+      throw usageError(options.command + ' requires exactly one file', 'usage: mdxe ' + options.command + ' <file> [--json]')
     }
     options.projectDir = resolve(file)
     return options
@@ -1703,6 +1718,11 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
       case 'test':
         await runTest(options)
         break
+      case 'spec': {
+        const { runSpec } = await import('./commands/spec.js')
+        await runSpec(options.projectDir, ctx, options.assertionsFile)
+        break
+      }
       case 'gherkin': {
         const { runGherkin } = await import('./commands/gherkin.js')
         runGherkin(options.projectDir, ctx)

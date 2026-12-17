@@ -15,6 +15,10 @@
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
+    "./spec": {
+      "types": "./dist/spec.d.ts",
+      "import": "./dist/spec.js"
+    },
     "./gherkin": {
       "types": "./dist/gherkin.d.ts",
       "import": "./dist/gherkin.js"
@@ -50,6 +54,7 @@
     "dev": "tsup --watch",
     "test": "vitest run",
     "test:unit": "vitest run",
+    "test:spec": "node --test tests/spec.integration.mjs",
     "test:watch": "vitest",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
