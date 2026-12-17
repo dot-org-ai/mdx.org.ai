@@ -3,15 +3,16 @@ import * as mdxld from 'mdxld'
 import { compileGherkin, contractMarkdown, type GherkinCompilation } from './gherkin.js'
 
 /** The caller supplies the trusted, data-only digital-specs/feature adapter. */
-export interface SpecCompiler<Feature, Assertions> {
+export interface SpecCompiler<Feature, Assertions, Predicates = never> {
   fromDocument(document: unknown): Feature
-  toGherkin(feature: unknown, options?: { assertions?: Assertions }): string
+  toGherkin(feature: unknown, options?: { assertions?: Assertions; predicates?: Predicates }): string
 }
 
-export interface SpecOptions<Feature, Assertions> {
+export interface SpecOptions<Feature, Assertions, Predicates = never> {
   uri: string
-  compiler: SpecCompiler<Feature, Assertions>
+  compiler: SpecCompiler<Feature, Assertions, Predicates>
   assertions?: Assertions
+  predicates?: Predicates
 }
 
 export interface SpecCompilation<Feature> extends GherkinCompilation {
@@ -60,23 +61,23 @@ function structured(source: string, uri: string) {
  * Compile a single Feature into the same host input as mdxe/gherkin.
  * The host still binds a vocabulary and decides which requirements are approved.
  */
-export function compileSpec<Feature, Assertions = never>(
+export function compileSpec<Feature, Assertions = never, Predicates = never>(
   source: string,
-  { uri, compiler, assertions }: SpecOptions<Feature, Assertions>
+  { uri, compiler, assertions, predicates }: SpecOptions<Feature, Assertions, Predicates>
 ): SpecCompilation<Feature> {
   try {
     if (source.includes('\0')) throw new Error('Unexpected NUL in spec source')
     const data = structured(source, uri)
     if (data) {
       // Only the host compiler knows the schema. It validates the entire mapping before we expose it as Feature.
-      const gherkin = compiler.toGherkin(data, { assertions })
+      const gherkin = compiler.toGherkin(data, { assertions, predicates })
       const compiled = compileGherkin(gherkin, { uri: uri + '.generated.feature' })
       return { ...compiled, sourceUri: uri, feature: data as Feature, gherkin }
     }
     const compiled = compileGherkin(source, { uri })
     if (compiled.documents.length !== 1) throw new Error('Expected one Feature. Use mdxe gherkin for multiple fences.')
     const feature = compiler.fromDocument(compiled.documents[0]!.ast)
-    const gherkin = compiler.toGherkin(feature, { assertions })
+    const gherkin = compiler.toGherkin(feature, { assertions, predicates })
     return { ...compiled, sourceUri: uri, feature, gherkin }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)

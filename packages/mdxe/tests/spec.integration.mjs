@@ -77,6 +77,42 @@ test('only an explicit registry can supply a versioned assertion', () => {
   assert.match(run(uri, '--assertions', 'bad-registry.yml', '--json').stderr, /bad-registry.yml:/)
 })
 
+test('inspect a nested assertion as Gherkin or plain steps with the same identity', () => {
+  const uri = 'composed.mdx'
+  const source = launch.replace('    when: I read post "launch"', '    when: { readPost: launch }')
+    .replace('      - the post API returns the title "<title>"', '      - use: pages/title@1\n        with: { expected: <title> }')
+  const predicates = { 'pages@1': {
+    when: { readPost: 'I read post "<value>"' },
+    then: { postTitle: 'the post API returns the title "<value>"' },
+  } }
+  const assertions = {
+    'pages/title@1': { inputs: { expected: 'string' }, then: { use: 'pages/post@1', with: { text: '<expected>' } } },
+    'pages/post@1': { inputs: { text: 'string' }, then: { postTitle: '<text>' } },
+  }
+  writeFileSync(join(temp, uri), source)
+  writeFileSync(join(temp, 'pages.json'), JSON.stringify(assertions))
+  writeFileSync(join(temp, 'predicates.json'), JSON.stringify(predicates))
+  const args = [uri, '--predicates', 'predicates.json', '--assertions', 'pages.json']
+  const expected = compileSpec(launch, { uri: 'launch.mdx', compiler })
+  const resolved = compileSpec(source, { uri, compiler, assertions, predicates })
+  assert.deepEqual(resolved.cases, expected.cases)
+  assert.deepEqual(JSON.parse(run(...args, '--json').stdout), parse(source, { mode: 'flat' }).data)
+  const expanded = run(...args, '--expand', '--format', 'text')
+  assert.equal(expanded.status, 0, expanded.stderr)
+  assert.equal(expanded.stdout, expected.gherkin)
+  assert.deepEqual(JSON.parse(run(...args, '--expand', '--json').stdout), expected.feature)
+  for (const invalid of [
+    [uri, '--assertions', 'pages.json'],
+    [uri, '--predicates', 'predicates.json'],
+    [uri, '--predicates', 'predicates.json', '--predicates', 'pages.json'],
+    [...args, '--expand', '--expand'],
+  ]) {
+    const rejected = run(...invalid, '--json')
+    assert.equal(rejected.status, 2)
+    assert.equal(rejected.stdout, '')
+  }
+})
+
 test('invalid inputs produce no feature and no execution', () => {
   writeFileSync(join(temp, 'weaker.mdx'), launch.replace('feature:', 'approved: true\nfeature:'))
   writeFileSync(join(temp, 'dupe.json'), '{"then":"pass","then":"changed"}')

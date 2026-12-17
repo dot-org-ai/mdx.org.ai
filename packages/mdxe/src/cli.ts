@@ -62,6 +62,8 @@ export interface CliOptions {
   command: 'dev' | 'build' | 'start' | 'deploy' | 'test' | 'gherkin' | 'spec' | 'run' | 'notebook' | 'tail' | 'db' | 'db:server' | 'db:client' | 'db:publish' | 'help' | 'version'
   projectDir: string
   assertionsFile?: string
+  predicatesFile?: string
+  expandSpec?: boolean
   platform: 'do' | 'cloudflare'
   mode?: 'static' | 'opennext'
   projectName?: string
@@ -319,7 +321,8 @@ Test Matrix Examples:
   mdxe test --target all --db all
 
 Specifications:
-  mdxe spec <file> [--assertions registry.yaml] [--json]
+  mdxe spec <file> [--assertions file] [--predicates file] [--expand] [--json]
+  --expand resolves predicates and assertions to Gherkin, or compact steps with --json.
   Read an MDXLD Feature, YAML, JSON or one Gherkin feature as data.
   Uses the installed digital-specs/feature compiler. No code or steps run.
 
@@ -487,12 +490,23 @@ export function parseArgs(args: string[], ctx: OutputCtx = FAILSAFE_CTX): CliOpt
   if (options.command === 'tail') return options
 
   // Neither data compiler accepts execution flags or a default directory.
-  if (options.command === 'spec' && args[1] === '--assertions') {
-    const file = args[2]
-    if (!file || file.startsWith('-') || args.length !== 3) {
-      throw usageError('usage: mdxe spec <file> --assertions <registry.yaml> [--json]')
+  if (options.command === 'spec') {
+    // Each registry must have a single explicit source. Never resolve paths from the contract.
+    const seen = new Set<string>()
+    for (let i = 1; i < args.length; i++) {
+      const flag = args[i]!
+      if (seen.has(flag)) throw usageError('Duplicate spec option: ' + flag)
+      seen.add(flag)
+      if (flag === '--expand') {
+        options.expandSpec = true
+        continue
+      }
+      if (flag !== '--assertions' && flag !== '--predicates') throw usageError('Unexpected spec argument: ' + flag)
+      const path = args[++i]
+      if (!path || path.startsWith('-')) throw usageError('Expected a registry path after ' + flag)
+      if (flag === '--assertions') options.assertionsFile = resolve(path)
+      else options.predicatesFile = resolve(path)
     }
-    options.assertionsFile = resolve(file)
     args = args.slice(0, 1)
   }
   if (options.command === 'gherkin' || options.command === 'spec') {
@@ -1720,7 +1734,11 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
         break
       case 'spec': {
         const { runSpec } = await import('./commands/spec.js')
-        await runSpec(options.projectDir, ctx, options.assertionsFile)
+        await runSpec(options.projectDir, ctx, {
+          assertions: options.assertionsFile,
+          predicates: options.predicatesFile,
+          expand: options.expandSpec,
+        })
         break
       }
       case 'gherkin': {

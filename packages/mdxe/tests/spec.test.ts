@@ -28,10 +28,11 @@ const fence = '```gherkin\n' + gherkin + '```\n'
 test('passes complete frontmatter and only host-supplied templates to the renderer', () => {
   const input = front.replaceAll('\n', '\r\n') + 'import "./missing.js"\n\n<NeverRun />\n'
   const assertions = { 'pages/title@1': { then: 'I see the post' } }
+  const predicates = { 'pages@1': { when: { read: 'I read <value>' } } }
   const toGherkin = vi.fn(() => gherkin)
-  const compiled = compileSpec(input, { uri: 'launch.mdx', compiler: { ...compiler, toGherkin }, assertions })
+  const compiled = compileSpec(input, { uri: 'launch.mdx', compiler: { ...compiler, toGherkin }, assertions, predicates })
   expect(compiled.feature).toEqual(parse(input, { mode: 'flat' }).data)
-  expect(toGherkin).toHaveBeenCalledWith(compiled.feature, { assertions })
+  expect(toGherkin).toHaveBeenCalledWith(compiled.feature, { assertions, predicates })
   expect(compiled.sourceUri).toBe('launch.mdx')
   expect(compiled.uri).toBe('launch.mdx.generated.feature')
   expect(compiled.cases[0]?.steps[0]).toEqual({ phase: 'then', text: 'I see the post', line: 4 })

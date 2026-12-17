@@ -4,7 +4,7 @@ import { compileSpec, readMapping, type SpecCompiler } from '../spec.js'
 
 // Resolve the optional peer from the installed CLI, never from the input filename or a use reference.
 const peer = 'digital-specs/feature'
-async function installedCompiler(): Promise<SpecCompiler<unknown, unknown>> {
+async function installedCompiler(): Promise<SpecCompiler<object, unknown, unknown>> {
   try {
     const { toGherkin, fromDocument } = await import(peer)
     if (typeof toGherkin === 'function' && typeof fromDocument === 'function') return { toGherkin, fromDocument }
@@ -21,17 +21,40 @@ function read(uri: string) {
   return readFileSync(uri, 'utf8')
 }
 
-export async function runSpec(uri: string, ctx: OutputCtx, registry?: string) {
-  if (registry && !/\.(?:ya?ml|json)$/i.test(registry)) throw usageError('Expected a YAML or JSON assertion registry')
+function registry(path?: string) {
+  if (!path) return
+  if (!/\.(?:ya?ml|json)$/i.test(path)) throw usageError('Expected a YAML or JSON registry: ' + path)
+  const source = read(path)
+  try {
+    return readMapping(source, path)
+  } catch (error) {
+    throw usageError(error instanceof Error ? error.message : String(error))
+  }
+}
+
+interface SpecFiles {
+  assertions?: string
+  predicates?: string
+  expand?: boolean
+}
+
+export async function runSpec(uri: string, ctx: OutputCtx, files: SpecFiles = {}) {
   if (!/\.(?:mdx?|mdxld|feature|ya?ml|json)$/i.test(uri)) throw usageError('Unsupported spec file: ' + uri)
   const source = read(uri)
-  const templates = registry ? read(registry) : undefined
+  const assertions = registry(files.assertions)
+  const predicates = registry(files.predicates)
   const compiler = await installedCompiler()
   try {
-    const assertions = registry && templates !== undefined ? readMapping(templates, registry) : undefined
-    const result = compileSpec(source, { uri, compiler, assertions })
+    const result = compileSpec(source, { uri, compiler, assertions, predicates })
     if (ctx.mode === 'json') {
-      process.stdout.write(JSON.stringify(result.feature) + '\n')
+      const formatted = files.expand
+        ? { ...result.feature, ...compiler.fromDocument(result.documents[0]!.ast) }
+        : result.feature
+      process.stdout.write(JSON.stringify(formatted) + '\n')
+      return
+    }
+    if (files.expand) {
+      process.stdout.write(result.gherkin)
       return
     }
     const count = result.cases.length

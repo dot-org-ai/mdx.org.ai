@@ -117,6 +117,44 @@ orders/charged-once@1:
   then: the charge count is 1
 ```
 
+The host can also supply `predicates` keyed by an active vocabulary.
+Here a predicate maps a structured value to an existing sentence. The
+compiler checks the value type before substitution. The vocabulary must
+still bind that sentence to an approved operation.
+
+```yaml
+# predicates.yaml
+orders@1:
+  then:
+    chargeCount:
+      type: number
+      pattern: the charge count is <value>
+```
+
+The registry can compose assertions and pass typed inputs down to the
+predicate. Replace the `orders/charged-once@1` entry above with these two.
+
+```yaml
+# assertions.yaml
+orders/charged-once@1:
+  then:
+    use: orders/charges@1
+    with: { count: 1 }
+
+orders/charges@1:
+  inputs: { count: number }
+  then: { chargeCount: <count> }
+```
+
+```sh
+mdxe spec receipts.mdx --assertions assertions.yaml --predicates predicates.yaml --expand --format text
+```
+
+Use `--expand` to inspect the exact Gherkin bytes, or `--expand --json` for
+the resolved compact feature with its linked identity intact. Both retain
+Examples as rows. `result.cases` exposes the individual cases after row
+substitution. Registries are optional for features using only English steps.
+
 References are keys in this registry. They never load modules or fetch URLs.
 The CLI returns the authored shape, including references. The API also
 returns the rendered Gherkin, expanded cases, and syntax trees. Structured
