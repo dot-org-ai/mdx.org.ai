@@ -3,6 +3,7 @@
  *
  * This is the core package providing:
  * - parse: Parse MDXLD content with YAML frontmatter
+ * - parseYaml: Read a standalone YAML mapping
  * - stringify: Convert MDXLD documents back to string
  *
  * For additional functionality, use:
@@ -43,7 +44,7 @@ export type {
 export { isType, isOneOfTypes, createTypedDocument } from './types.js'
 
 // Core functions
-export { parse } from './parse.js'
+export { parse, parseYaml } from './parse.js'
 export { stringify } from './stringify.js'
 
 // Format utilities

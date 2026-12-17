@@ -14,7 +14,7 @@ yarn add mdxld
 
 ## Features
 
-- **Lightweight** - Only ~5KB, zero runtime dependencies
+- **YAML 1.2** - Read and write nested mappings, lists, and block scalars with `yaml`
 - **Parse** - Extract frontmatter and content from MDX files
 - **Stringify** - Convert documents back to MDX format
 - **JSON-LD Properties** - First-class support for `$id`, `$type`, `$context`
@@ -135,9 +135,43 @@ const doc = parse(content, { mode: 'flat' })
 // { data: { $id: '...', $type: '...', ...otherFields }, content: '...' }
 ```
 
+### `parseYaml(source)`
+
+Read a standalone YAML mapping into `MDXLDData` with the same keys as flat frontmatter.
+No MDX or code runs during parsing.
+
+```ts
+import { parseYaml } from 'mdxld'
+
+const feature = parseYaml(`
+$context: https://schema.org.ai
+$type: Feature
+$id: https://example.com/specs/launch
+feature: Announcements
+vocabulary: [pages@1]
+scenarios:
+  - scenario: Read the <surface> announcement
+    given: I am on the <surface> site
+    when: I read post "launch"
+    then: the post API returns the title "<title>"
+    examples:
+      - surface: preview
+        title: Doors open Friday
+      - surface: production
+        title: Doors open Monday
+`)
+```
+
+Use one mapping with string keys. Quote values like `"001"`, `"true"`, or
+`"Given status: open"` to keep them as strings. Empty input produces `{}`.
+Duplicate keys, aliases, unknown tags, non-finite numbers and multiple documents raise errors.
+Only `parse()` has a compatibility path for legacy `Class` and `YCCompany` pages
+with unquoted top-level `description` or `status` prose.
+
 ### `stringify(document, options?)`
 
-Convert an MDXLDDocument back to MDX string format.
+Convert an MDXLDDocument back to MDX string format. The MDX body is preserved
+verbatim. YAML formatting and comments may change when serializing the data.
 
 ```typescript
 function stringify(doc: MDXLDDocument, options?: StringifyOptions): string
