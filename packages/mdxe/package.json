@@ -15,6 +15,14 @@
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
+    "./spec": {
+      "types": "./dist/spec.d.ts",
+      "import": "./dist/spec.js"
+    },
+    "./gherkin": {
+      "types": "./dist/gherkin.d.ts",
+      "import": "./dist/gherkin.js"
+    },
     "./sdk": {
       "types": "./dist/sdk.d.ts",
       "import": "./dist/sdk.js",
@@ -46,6 +54,7 @@
     "dev": "tsup --watch",
     "test": "vitest run",
     "test:unit": "vitest run",
+    "test:spec": "node --test tests/spec.integration.mjs",
     "test:watch": "vitest",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
@@ -64,9 +73,11 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "mdxld": "^1.9.0"
+    "mdxld": "^1.9.0 || ^2.0.0"
   },
   "dependencies": {
+    "@cucumber/gherkin": "43.1.1",
+    "@cucumber/messages": "35.0.0",
     "@mdxdb/clickhouse": "workspace:*",
     "@mdxdb/fs": "^1.9.0",
     "@mdxe/cli-core": "workspace:*",
@@ -79,6 +90,9 @@
     "esbuild": "^0.27.0",
     "glob": "^10.4.5",
     "hono": "^4.6.0",
+    "mdast-util-from-markdown": "2.0.2",
+    "mdast-util-frontmatter": "2.0.1",
+    "micromark-extension-frontmatter": "2.0.0",
     "oauth.do": "^0.1.4",
     "zod": "^3.25.0"
   },

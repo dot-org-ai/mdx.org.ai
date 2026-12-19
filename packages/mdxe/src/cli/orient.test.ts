@@ -17,7 +17,7 @@ const AGENT: Caller = { kind: 'agent', harness: 'CLAUDECODE', detectedBy: 'env',
 const HUMAN: Caller = { kind: 'human', harness: null, detectedBy: 'tty', interactive: true }
 
 /** Every verb `cli.ts` dispatches (the `CliOptions.command` union minus the meta words). */
-const DISPATCHED_VERBS = ['dev', 'build', 'start', 'deploy', 'test', 'run', 'notebook', 'tail', 'db', 'db:server', 'db:client', 'db:publish']
+const DISPATCHED_VERBS = ['dev', 'build', 'start', 'deploy', 'test', 'gherkin', 'spec', 'run', 'notebook', 'tail', 'db', 'db:server', 'db:client', 'db:publish']
 
 describe('buildOrientation — the contract object', () => {
   test('carries scalars only, grouped by task, and attributes the caller', () => {
@@ -59,6 +59,8 @@ describe('renderOrientation — same data, three skins', () => {
     expect(out.endsWith('\n')).toBe(true)
     expect(out).toContain('mdxe\tversion=1.2.3\tcaller=agent\tdetected=env')
     expect(out).toContain('command\tdevelop\tdev\t')
+    expect(out).toContain('command\ttest\tgherkin\t')
+    expect(out).toContain('command\ttest\tspec\t')
     expect(out).toContain('next\tmdxe help')
   })
 

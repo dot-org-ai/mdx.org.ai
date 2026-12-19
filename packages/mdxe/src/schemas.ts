@@ -46,6 +46,8 @@ export const CLI_COMMANDS = [
   'start',
   'deploy',
   'test',
+  'gherkin',
+  'spec',
   'run',
   'admin',
   'notebook',
@@ -411,10 +413,7 @@ export interface SchemaFactory {
   /**
    * Extend a schema with additional fields
    */
-  extend<T extends z.ZodObject<z.ZodRawShape>, U extends z.ZodRawShape>(
-    schema: T,
-    shape: U
-  ): z.ZodObject<T['shape'] & U>
+  extend<T extends z.ZodObject<z.ZodRawShape>, U extends z.ZodRawShape>(schema: T, shape: U): z.ZodObject<T['shape'] & U>
 
   /**
    * Create a partial version of a schema

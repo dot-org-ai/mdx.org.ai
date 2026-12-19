@@ -51,6 +51,8 @@ export const TASK_GROUPS: readonly TaskGroup[] = Object.freeze([
   {
     task: 'test',
     commands: [
+      { verb: 'spec', purpose: 'compile a digital-specs feature as data' },
+      { verb: 'gherkin', purpose: 'compile Gherkin scenarios without executing code or steps' },
       { verb: 'test', purpose: 'run the ```ts test blocks in your MDX files' },
       { verb: 'run', purpose: 'execute the ```ts script blocks in one MDX file' },
     ],
