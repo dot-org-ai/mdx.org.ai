@@ -55,11 +55,19 @@ test('projects a single native Gherkin contract and preserves real source lines'
   expect(fromDocument).toHaveBeenCalledWith(result.documents[0]?.ast)
 })
 
-test.each(['spec.yaml', 'spec.yml', 'spec.json'])('reads plain mappings for %s', uri => {
+test.each(['spec.yaml', 'spec.yml', 'spec.json'])('reads plain mappings for %s', (uri) => {
   expect(compileSpec(JSON.stringify(data), { uri, compiler }).feature).toEqual(data)
 })
 
+test('keeps safe integer boundaries, decimals and quoted IDs intact', () => {
+  const values = [Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, 0.125, '9007199254740993']
+  expect(readMapping(JSON.stringify({ values }), 'examples.json')).toEqual({ values })
+})
+
 test.each([
+  ['large.yaml', 'scenarios:\n  - then: { chargeCount: 9007199254740993 }', /unsafe integer/i],
+  ['large.json', '{"scenarios":[{"then":{"chargeCount":-9007199254740993}}]}', /unsafe integer/i],
+  ['large.mdxld', front.replace('I see the post', '{ use: pages/read@1, with: { id: 9007199254740992 } }'), /unsafe integer/i],
   ['both.mdx', front + fence, /Ambiguous contract/],
   ['partial.mdx', '---\n$type: [Feature]\n---\n' + fence, /requires \$type/],
   ['partial.md', '---\nfeature: Test\nvocabulary: [pages@1]\n---\n' + fence, /requires \$type/],
@@ -79,7 +87,9 @@ test.each([
 })
 
 test('does not fall back to a looser format when the host rejects a document', () => {
-  const toGherkin = () => { throw Error('Unknown assertion') }
+  const toGherkin = () => {
+    throw Error('Unknown assertion')
+  }
   expect(() => compileSpec(front, { uri: 'doc.mdx', compiler: { ...compiler, toGherkin } })).toThrow('doc.mdx: Unknown assertion')
   expect(() => readMapping('---\na: 1\n---\nb: 2', 'multi.yml')).toThrow()
 })

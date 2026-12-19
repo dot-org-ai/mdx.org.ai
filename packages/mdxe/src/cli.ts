@@ -15,16 +15,7 @@ import { transform } from 'esbuild'
 // The shared resolvers live in the @mdxe/cli-core LEAF (mdx-8je.26): mdxe depends on @mdxe/hono, so
 // the HTTP faces could not import them from here without a cycle. cli-core imports only node
 // built-ins (lazily), so it stays on the light hot path (tests/cli-light.test.ts).
-import {
-  resolveFromProcess,
-  resolveCallerFromProcess,
-  FAILSAFE_CTX,
-  EXIT,
-  fail,
-  usageError,
-  type OutputCtx,
-  type Caller,
-} from '@mdxe/cli-core'
+import { resolveFromProcess, resolveCallerFromProcess, FAILSAFE_CTX, EXIT, fail, usageError, type OutputCtx, type Caller } from '@mdxe/cli-core'
 import { extractGlobals } from './cli/args.js'
 import { orientCommand } from './cli/orient.js'
 
@@ -59,7 +50,23 @@ function getVersion(): string {
 export interface CliOptions {
   /** The frozen render context resolved ONCE in `main` — every command reads this, never `isTTY`. */
   ctx: OutputCtx
-  command: 'dev' | 'build' | 'start' | 'deploy' | 'test' | 'gherkin' | 'spec' | 'run' | 'notebook' | 'tail' | 'db' | 'db:server' | 'db:client' | 'db:publish' | 'help' | 'version'
+  command:
+    | 'dev'
+    | 'build'
+    | 'start'
+    | 'deploy'
+    | 'test'
+    | 'gherkin'
+    | 'spec'
+    | 'run'
+    | 'notebook'
+    | 'tail'
+    | 'db'
+    | 'db:server'
+    | 'db:client'
+    | 'db:publish'
+    | 'help'
+    | 'version'
   projectDir: string
   assertionsFile?: string
   predicatesFile?: string
@@ -809,7 +816,7 @@ export async function runDeploy(options: CliOptions): Promise<void> {
 
   // Add platform-specific options
   if (platform === 'cloudflare' && options.mode) {
-    (deployOptions as DeployOpts & { mode?: string }).mode = options.mode
+    ;(deployOptions as DeployOpts & { mode?: string }).mode = options.mode
   }
 
   const result = await deploy(deployOptions)
@@ -870,7 +877,7 @@ function extractImports(code: string): { imports: string[]; codeWithoutImports: 
 
   return {
     imports,
-    codeWithoutImports: nonImportLines.join('\n').trim()
+    codeWithoutImports: nonImportLines.join('\n').trim(),
   }
 }
 
@@ -884,9 +891,8 @@ function extractMdxImports(content: string): string[] {
   const frontmatterEnd = content.indexOf('---', 3)
   const firstCodeBlock = content.indexOf('```')
 
-  const searchArea = frontmatterEnd > 0 && firstCodeBlock > 0
-    ? content.slice(frontmatterEnd + 3, firstCodeBlock)
-    : content.slice(0, firstCodeBlock > 0 ? firstCodeBlock : 500)
+  const searchArea =
+    frontmatterEnd > 0 && firstCodeBlock > 0 ? content.slice(frontmatterEnd + 3, firstCodeBlock) : content.slice(0, firstCodeBlock > 0 ? firstCodeBlock : 500)
 
   const importRegex = /^import\s+.+$/gm
   let match
@@ -963,10 +969,7 @@ function isLocalImport(imp: string): boolean {
  * Collect all imports from tests and MDX content
  * Filters out local file imports since Miniflare can't resolve them
  */
-function collectImports(
-  tests: { name: string; code: string; imports: string[] }[],
-  mdxImports: string[] = []
-): string[] {
+function collectImports(tests: { name: string; code: string; imports: string[] }[], mdxImports: string[] = []): string[] {
   const allImports = new Set<string>()
 
   // Add MDX imports, filtering out local file imports
@@ -1046,21 +1049,21 @@ const jsxs = jsx;
  * Generate test code for ai-sandbox from extracted tests
  * Imports are now passed separately to be hoisted at module top level
  */
-function generateTestCode(
-  tests: { name: string; code: string; imports: string[] }[]
-): string {
+function generateTestCode(tests: { name: string; code: string; imports: string[] }[]): string {
   if (tests.length === 0) return ''
 
-  const testCases = tests.map(test => {
-    // Detect if code uses await
-    const isAsync = /\bawait\s+/.test(test.code)
-    const asyncPrefix = isAsync ? 'async ' : ''
+  const testCases = tests
+    .map((test) => {
+      // Detect if code uses await
+      const isAsync = /\bawait\s+/.test(test.code)
+      const asyncPrefix = isAsync ? 'async ' : ''
 
-    return `
+      return `
   it('${test.name.replace(/'/g, "\\'")}', ${asyncPrefix}() => {
 ${test.code}
   });`
-  }).join('\n')
+    })
+    .join('\n')
 
   return `describe('MDX Tests', () => {${testCases}
 });`
@@ -1070,10 +1073,7 @@ ${test.code}
  * Find MDX test files in the project
  */
 async function findMdxTestFiles(projectDir: string, filter?: string): Promise<string[]> {
-  const patterns = [
-    'tests/**/*.mdx',
-    '**/*.test.mdx',
-  ]
+  const patterns = ['tests/**/*.mdx', '**/*.test.mdx']
 
   const files: string[] = []
 
@@ -1091,7 +1091,7 @@ async function findMdxTestFiles(projectDir: string, filter?: string): Promise<st
 
   // Apply filter if provided
   if (filter) {
-    return unique.filter(f => basename(f).includes(filter) || f.includes(filter))
+    return unique.filter((f) => basename(f).includes(filter) || f.includes(filter))
   }
 
   return unique
@@ -1132,11 +1132,9 @@ function getDbConfig(db: CliOptions['db'], _target: CliOptions['target']): { pro
 function generateTestMatrix(target: CliOptions['target'], db: CliOptions['db']) {
   // All targets use workerd - order reflects the recommended default (workers first)
   const targets: Exclude<CliOptions['target'], 'all'>[] = target === 'all' ? ['workers', 'node', 'bun'] : [target]
-  const dbs: Exclude<CliOptions['db'], 'all'>[] = db === 'all'
-    ? ['memory', 'fs', 'sqlite', 'sqlite-do', 'clickhouse']
-    : [db]
+  const dbs: Exclude<CliOptions['db'], 'all'>[] = db === 'all' ? ['memory', 'fs', 'sqlite', 'sqlite-do', 'clickhouse'] : [db]
 
-  const matrix: Array<{ target: typeof targets[number]; db: typeof dbs[number] }> = []
+  const matrix: Array<{ target: (typeof targets)[number]; db: (typeof dbs)[number] }> = []
 
   for (const t of targets) {
     for (const d of dbs) {
@@ -1259,89 +1257,89 @@ export async function runTest(options: CliOptions): Promise<void> {
       target: combo.target,
     }
 
-  // Run each test file
-  for (const filePath of testFiles) {
-    const fileName = relative(projectDir, filePath)
-    const content = readFileSync(filePath, 'utf-8')
+    // Run each test file
+    for (const filePath of testFiles) {
+      const fileName = relative(projectDir, filePath)
+      const content = readFileSync(filePath, 'utf-8')
 
-    // Extract MDX-level imports
-    const mdxImports = extractMdxImports(content)
+      // Extract MDX-level imports
+      const mdxImports = extractMdxImports(content)
 
-    // Extract test blocks
-    const testBlocks = extractTestBlocks(content)
+      // Extract test blocks
+      const testBlocks = extractTestBlocks(content)
 
-    if (testBlocks.length === 0) {
-      if (options.verbose) {
-        console.log(`⏭️  ${fileName} (no tests)`)
+      if (testBlocks.length === 0) {
+        if (options.verbose) {
+          console.log(`⏭️  ${fileName} (no tests)`)
+        }
+        continue
       }
-      continue
-    }
 
-    // Collect imports and generate test code
-    const imports = collectImports(testBlocks, mdxImports)
-    const rawTestCode = generateTestCode(testBlocks)
+      // Collect imports and generate test code
+      const imports = collectImports(testBlocks, mdxImports)
+      const rawTestCode = generateTestCode(testBlocks)
 
-    // Transform JSX/TypeScript to plain JavaScript
-    // Skip transformation if external imports exist (esbuild can't bundle them)
-    const testCode = await transformCode(rawTestCode, imports.length > 0)
+      // Transform JSX/TypeScript to plain JavaScript
+      // Skip transformation if external imports exist (esbuild can't bundle them)
+      const testCode = await transformCode(rawTestCode, imports.length > 0)
 
-    // Run through ai-sandbox with hoisted imports and db config
-    const startTime = Date.now()
-    const result = await evaluate({
-      tests: testCode,
-      sdk: { ...matrixSdk },
-      imports,
-    })
-
-    const duration = Date.now() - startTime
-
-    // Process results
-    if (result.testResults) {
-      const { total, passed, failed, skipped, tests } = result.testResults
-
-      totalTests += total
-      totalPassed += passed
-      totalFailed += failed
-
-      results.push({
-        file: fileName,
-        target: combo.target,
-        db: combo.db,
-        total,
-        passed,
-        failed,
-        skipped,
-        tests,
-        duration,
+      // Run through ai-sandbox with hoisted imports and db config
+      const startTime = Date.now()
+      const result = await evaluate({
+        tests: testCode,
+        sdk: { ...matrixSdk },
+        imports,
       })
 
-      // Print file result
-      const statusIcon = failed > 0 ? '❌' : '✅'
-      const failedStr = failed > 0 ? ` | ${failed} failed` : ''
-      console.log(`${statusIcon} ${fileName} (${passed}/${total} passed${failedStr}) ${duration}ms`)
+      const duration = Date.now() - startTime
 
-      // Print failed test details
-      if (failed > 0 && options.verbose) {
-        for (const test of tests) {
-          if (!test.passed && test.error) {
-            console.log(`   ├─ ✗ ${test.name}`)
-            console.log(`   │    ${test.error}`)
+      // Process results
+      if (result.testResults) {
+        const { total, passed, failed, skipped, tests } = result.testResults
+
+        totalTests += total
+        totalPassed += passed
+        totalFailed += failed
+
+        results.push({
+          file: fileName,
+          target: combo.target,
+          db: combo.db,
+          total,
+          passed,
+          failed,
+          skipped,
+          tests,
+          duration,
+        })
+
+        // Print file result
+        const statusIcon = failed > 0 ? '❌' : '✅'
+        const failedStr = failed > 0 ? ` | ${failed} failed` : ''
+        console.log(`${statusIcon} ${fileName} (${passed}/${total} passed${failedStr}) ${duration}ms`)
+
+        // Print failed test details
+        if (failed > 0 && options.verbose) {
+          for (const test of tests) {
+            if (!test.passed && test.error) {
+              console.log(`   ├─ ✗ ${test.name}`)
+              console.log(`   │    ${test.error}`)
+            }
           }
         }
+      } else if (result.error) {
+        console.log(`❌ ${fileName} - Error: ${result.error}`)
+        totalFailed++
       }
-    } else if (result.error) {
-      console.log(`❌ ${fileName} - Error: ${result.error}`)
-      totalFailed++
-    }
 
-    // Show logs if verbose
-    if (options.verbose && result.logs.length > 0) {
-      for (const log of result.logs) {
-        const icon = log.level === 'error' ? '🔴' : log.level === 'warn' ? '🟡' : '📝'
-        console.log(`   ${icon} ${log.message}`)
+      // Show logs if verbose
+      if (options.verbose && result.logs.length > 0) {
+        for (const log of result.logs) {
+          const icon = log.level === 'error' ? '🔴' : log.level === 'warn' ? '🟡' : '📝'
+          console.log(`   ${icon} ${log.message}`)
+        }
       }
     }
-  }
   } // End matrix loop
 
   // Summary
@@ -1412,10 +1410,10 @@ export async function runScript(options: CliOptions): Promise<void> {
   // Filter by name if specified
   let scriptsToRun = scriptBlocks
   if (options.filter) {
-    scriptsToRun = scriptBlocks.filter(s => s.name === options.filter)
+    scriptsToRun = scriptBlocks.filter((s) => s.name === options.filter)
     if (scriptsToRun.length === 0) {
       console.error(`❌ No script block named "${options.filter}" found`)
-      console.log(`   Available scripts: ${scriptBlocks.map(s => s.name).join(', ')}`)
+      console.log(`   Available scripts: ${scriptBlocks.map((s) => s.name).join(', ')}`)
       process.exit(1)
     }
   }
@@ -1439,7 +1437,7 @@ export async function runScript(options: CliOptions): Promise<void> {
   }
 
   // Combine all script code into a single module
-  const combinedCode = scriptsToRun.map(s => s.code).join('\n\n')
+  const combinedCode = scriptsToRun.map((s) => s.code).join('\n\n')
 
   // Create the full script with hoisted imports
   const fullScript = allImports.join('\n') + '\n\n' + combinedCode
@@ -1645,11 +1643,16 @@ async function runDbCommand(options: CliOptions): Promise<void> {
 
   // Map mdxe CliOptions to DbCliOptions
   const dbOptions: Parameters<typeof db.runDev>[0] = {
-    command: options.command === 'db' ? 'dev'
-      : options.command === 'db:server' ? 'server'
-      : options.command === 'db:client' ? 'client'
-      : options.command === 'db:publish' ? 'publish'
-      : 'dev',
+    command:
+      options.command === 'db'
+        ? 'dev'
+        : options.command === 'db:server'
+          ? 'server'
+          : options.command === 'db:client'
+            ? 'client'
+            : options.command === 'db:publish'
+              ? 'publish'
+              : 'dev',
     path: options.projectDir,
     name: options.projectName,
     baseUrl: process.env.DO_API_URL || 'https://apis.do',
@@ -1822,6 +1825,6 @@ if (isEntrypoint()) {
     },
     (error: unknown) => {
       process.exit(fail(FAILSAFE_CTX, error))
-    },
+    }
   )
 }

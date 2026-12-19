@@ -784,7 +784,7 @@ export async function runNotebook(options: NotebookOptions): Promise<void> {
   } else {
     // Directory mode - list all MDX files
     const files = listMdxFiles(targetPath)
-    documents = files.map(f => {
+    documents = files.map((f) => {
       const content = readFileSync(f, 'utf-8')
       return parseMdxToNotebook(content, f)
     })
@@ -826,7 +826,7 @@ export async function runNotebook(options: NotebookOptions): Promise<void> {
     // Execute code
     if (url.pathname === '/execute' && req.method === 'POST') {
       let body = ''
-      req.on('data', chunk => body += chunk)
+      req.on('data', (chunk) => (body += chunk))
       req.on('end', async () => {
         try {
           const { code, language } = JSON.parse(body)
@@ -835,13 +835,17 @@ export async function runNotebook(options: NotebookOptions): Promise<void> {
           res.end(JSON.stringify({ outputs }))
         } catch (err: unknown) {
           res.setHeader('Content-Type', 'application/json')
-          res.end(JSON.stringify({
-            outputs: [{
-              type: 'error',
-              data: { message: (err as Error).message },
-              timestamp: Date.now()
-            }]
-          }))
+          res.end(
+            JSON.stringify({
+              outputs: [
+                {
+                  type: 'error',
+                  data: { message: (err as Error).message },
+                  timestamp: Date.now(),
+                },
+              ],
+            })
+          )
         }
       })
       return
@@ -850,7 +854,7 @@ export async function runNotebook(options: NotebookOptions): Promise<void> {
     // Save notebook
     if (url.pathname === '/save' && req.method === 'POST') {
       let body = ''
-      req.on('data', chunk => body += chunk)
+      req.on('data', (chunk) => (body += chunk))
       req.on('end', async () => {
         try {
           const doc = JSON.parse(body) as NotebookDocument
@@ -858,7 +862,7 @@ export async function runNotebook(options: NotebookOptions): Promise<void> {
             const mdxContent = notebookToMdx(doc)
             writeFileSync(doc.filePath, mdxContent, 'utf-8')
             // Update in-memory document
-            const existing = documents.find(d => d.id === doc.id)
+            const existing = documents.find((d) => d.id === doc.id)
             if (existing) {
               Object.assign(existing, doc)
             }
@@ -886,8 +890,7 @@ export async function runNotebook(options: NotebookOptions): Promise<void> {
 
     // Open browser if requested
     if (options.open) {
-      const cmd = process.platform === 'darwin' ? 'open' :
-                  process.platform === 'win32' ? 'start' : 'xdg-open'
+      const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start' : 'xdg-open'
       exec(`${cmd} ${url}`)
     }
   })
@@ -907,7 +910,7 @@ async function executeCode(
   const logs: string[] = []
   const originalLog = console.log
   console.log = (...args) => {
-    logs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' '))
+    logs.push(args.map((a) => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' '))
   }
 
   try {
@@ -964,17 +967,13 @@ async function executeCode(
       if (!endsWithBrace) {
         // Check if there are semicolons - we want to return the last part
         const semicolonIndex = lastLine.lastIndexOf(';')
-        let lastStatement = semicolonIndex >= 0
-          ? lastLine.slice(semicolonIndex + 1).trim()
-          : lastLine
+        let lastStatement = semicolonIndex >= 0 ? lastLine.slice(semicolonIndex + 1).trim() : lastLine
 
         // If last part is empty (trailing semicolon), use the statement before it
         if (!lastStatement && semicolonIndex >= 0) {
           // Find the previous semicolon
           const prevSemicolon = lastLine.lastIndexOf(';', semicolonIndex - 1)
-          lastStatement = prevSemicolon >= 0
-            ? lastLine.slice(prevSemicolon + 1, semicolonIndex).trim()
-            : lastLine.slice(0, semicolonIndex).trim()
+          lastStatement = prevSemicolon >= 0 ? lastLine.slice(prevSemicolon + 1, semicolonIndex).trim() : lastLine.slice(0, semicolonIndex).trim()
         }
 
         // Check if last statement is likely an expression
@@ -1000,7 +999,7 @@ async function executeCode(
 
     // Create async function that wraps the code
     // This allows top-level await to work
-    const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor
+    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
     const fn = new AsyncFunction(
       'context',
       'sql',
@@ -1016,13 +1015,13 @@ async function executeCode(
     // Custom console to capture logs
     const capturedConsole = {
       log: (...args: unknown[]) => {
-        logs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a, null, 2) : String(a)).join(' '))
+        logs.push(args.map((a) => (typeof a === 'object' ? JSON.stringify(a, null, 2) : String(a))).join(' '))
       },
       error: (...args: unknown[]) => {
-        logs.push('[ERROR] ' + args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' '))
+        logs.push('[ERROR] ' + args.map((a) => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' '))
       },
       warn: (...args: unknown[]) => {
-        logs.push('[WARN] ' + args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' '))
+        logs.push('[WARN] ' + args.map((a) => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' '))
       },
     }
 

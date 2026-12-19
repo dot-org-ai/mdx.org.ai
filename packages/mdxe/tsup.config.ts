@@ -19,15 +19,7 @@ export default defineConfig([
     dts: true,
     clean: true,
     sourcemap: true,
-    external: [
-      'mdxld',
-      '@mdxdb/fs',
-      '@mdxdb/sqlite',
-      '@mdxdb/clickhouse',
-      'oauth.do',
-      'ai-evaluate',
-      'ai-workflows',
-    ],
+    external: ['mdxld', '@mdxdb/fs', '@mdxdb/sqlite', '@mdxdb/clickhouse', 'oauth.do', 'ai-evaluate', 'ai-workflows'],
   },
   // CLI build
   {
@@ -37,15 +29,7 @@ export default defineConfig([
     format: ['esm'],
     dts: false,
     sourcemap: true,
-    external: [
-      'mdxld',
-      '@mdxdb/fs',
-      '@mdxdb/sqlite',
-      '@mdxdb/clickhouse',
-      'oauth.do',
-      'ai-evaluate',
-      'ai-workflows',
-    ],
+    external: ['mdxld', '@mdxdb/fs', '@mdxdb/sqlite', '@mdxdb/clickhouse', 'oauth.do', 'ai-evaluate', 'ai-workflows'],
     banner: {
       js: '#!/usr/bin/env node',
     },

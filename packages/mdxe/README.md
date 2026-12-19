@@ -80,12 +80,16 @@ mdxe spec receipts.mdx --json
 mdxe spec receipts.feature --json
 ```
 
-The CLI needs the MDXLD parser with `parseYaml` and the optional
-`digital-specs/feature` peer. For development with the MDX and
-[primitives](https://github.com/dot-org-ai/primitives.org.ai/tree/codex/digital-specs-mdxld/packages/digital-specs)
-branches checked out as siblings, run these from the MDX repository root
-after installing the workspace dependencies. The link points to the trusted
-compiler in the other checkout. Skip it if that peer is already installed.
+Structured Features and registries require `mdxld.parseYaml` from the
+workspace build or the planned mdxld 2.0 release. Other mdxe commands
+remain compatible with mdxld 1.9.
+
+The `mdxe spec` CLI also requires the private
+[`digital-specs/feature` compiler](https://github.com/dot-org-ai/primitives.org.ai/tree/df81af801f333f9ef8b329f1585bbe223afb3389/packages/digital-specs).
+The package manager does not install this compiler with mdxe. Link it manually
+unless it is already installed alongside mdxe. With the two repositories checked
+out as siblings and workspace dependencies installed, run these commands from
+the MDX repository root.
 
 ```sh
 pnpm --filter 'mdxe...' build
@@ -121,6 +125,11 @@ The host can also supply `predicates` keyed by an active vocabulary.
 Here a predicate maps a structured value to an existing sentence. The
 compiler checks the value type before substitution. The vocabulary must
 still bind that sentence to an approved operation.
+
+Use integers from `-9007199254740991` through `9007199254740991` in
+Features and registries. The spec reader rejects larger magnitudes to
+prevent rounding. For a large identifier, write `"9007199254740993"` in
+YAML, JSON or MDXLD and declare the input as `string`.
 
 ```yaml
 # predicates.yaml

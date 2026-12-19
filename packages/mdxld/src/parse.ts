@@ -2,7 +2,7 @@ import { isMap, parseDocument, YAMLParseError } from 'yaml'
 import type { MDXLDDocument, MDXLDData, ParseOptions } from './types.js'
 
 // Keep the final YAML line break. A literal or folded scalar may consume it.
-const YAML_FRONTMATTER_REGEX = /^---[ \t]*\r?\n([\s\S]*?)(?<=\n)---[ \t]*(?:\r?\n|$)/
+const YAML_FRONTMATTER_REGEX = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)(?<=\n)---[ \t]*(?:\r?\n|$)/
 
 /** Read one YAML 1.2 mapping as data, keeping $id, $type and $context in place. */
 export function parseYaml(yaml: string): MDXLDData {

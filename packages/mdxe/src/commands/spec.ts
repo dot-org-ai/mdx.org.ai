@@ -47,9 +47,7 @@ export async function runSpec(uri: string, ctx: OutputCtx, files: SpecFiles = {}
   try {
     const result = compileSpec(source, { uri, compiler, assertions, predicates })
     if (ctx.mode === 'json') {
-      const formatted = files.expand
-        ? { ...result.feature, ...compiler.fromDocument(result.documents[0]!.ast) }
-        : result.feature
+      const formatted = files.expand ? { ...result.feature, ...compiler.fromDocument(result.documents[0]!.ast) } : result.feature
       process.stdout.write(JSON.stringify(formatted) + '\n')
       return
     }
@@ -59,7 +57,7 @@ export async function runSpec(uri: string, ctx: OutputCtx, files: SpecFiles = {}
     }
     const count = result.cases.length
     const summary = 'Spec compiled only (' + count + (count === 1 ? ' case' : ' cases') + '). No steps ran.'
-    process.stdout.write([summary, ...result.cases.map(scenario => '  ' + scenario.name)].join('\n') + '\n')
+    process.stdout.write([summary, ...result.cases.map((scenario) => '  ' + scenario.name)].join('\n') + '\n')
   } catch (error) {
     throw usageError(error instanceof Error ? error.message : String(error))
   }

@@ -18,7 +18,10 @@ after(() => rmSync(temp, { recursive: true, force: true }))
 const launch = readFileSync(new URL('../examples/launch.mdx', import.meta.url), 'utf8')
 function run(...args) {
   const child = spawnSync(process.execPath, [cli, 'spec', ...args], {
-    cwd: temp, encoding: 'utf8', env: { PATH: process.env.PATH, NO_COLOR: '1' }, timeout: 10000,
+    cwd: temp,
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, NO_COLOR: '1' },
+    timeout: 10000,
   })
   if (child.error) throw child.error
   return child
@@ -26,13 +29,16 @@ function run(...args) {
 
 test('linked frontmatter survives MDXLD, the compiler, and the CLI with both examples intact', () => {
   const feature = parse(launch, { mode: 'flat' }).data
+  const prefixed = '\uFEFF' + launch
+  assert.deepEqual(parse(prefixed, { mode: 'flat' }).data, feature)
+  assert.deepEqual(compileSpec(prefixed, { uri: 'launch.mdx', compiler }).feature, feature)
   const source = stringify(parse(launch)) + '\nimport "./does-not-exist.js"\n\n<DoNotExecute />\n'
   const result = compileSpec(source, { uri: 'launch.mdx', compiler })
   assert.deepEqual(result.feature, feature)
-  assert.deepEqual(result.cases.map(c => c.steps[2].text), [
-    'the post API returns the title "Doors open Friday"',
-    'the post API returns the title "Doors open Monday"',
-  ])
+  assert.deepEqual(
+    result.cases.map((c) => c.steps[2].text),
+    ['the post API returns the title "Doors open Friday"', 'the post API returns the title "Doors open Monday"']
+  )
   const { $context, $id, $type, ...compact } = feature
   assert.equal($type, 'Feature')
   assert.equal($context, 'https://schema.org.ai')
@@ -79,12 +85,15 @@ test('only an explicit registry can supply a versioned assertion', () => {
 
 test('inspect a nested assertion as Gherkin or plain steps with the same identity', () => {
   const uri = 'composed.mdx'
-  const source = launch.replace('    when: I read post "launch"', '    when: { readPost: launch }')
+  const source = launch
+    .replace('    when: I read post "launch"', '    when: { readPost: launch }')
     .replace('      - the post API returns the title "<title>"', '      - use: pages/title@1\n        with: { expected: <title> }')
-  const predicates = { 'pages@1': {
-    when: { readPost: 'I read post "<value>"' },
-    then: { postTitle: 'the post API returns the title "<value>"' },
-  } }
+  const predicates = {
+    'pages@1': {
+      when: { readPost: 'I read post "<value>"' },
+      then: { postTitle: 'the post API returns the title "<value>"' },
+    },
+  }
   const assertions = {
     'pages/title@1': { inputs: { expected: 'string' }, then: { use: 'pages/post@1', with: { text: '<expected>' } } },
     'pages/post@1': { inputs: { text: 'string' }, then: { postTitle: '<text>' } },
@@ -111,6 +120,24 @@ test('inspect a nested assertion as Gherkin or plain steps with the same identit
     assert.equal(rejected.status, 2)
     assert.equal(rejected.stdout, '')
   }
+})
+
+test('rejects a rounded integer before expansion and preserves a quoted identifier', () => {
+  const id = '9007199254740993'
+  const feature = launch.replace('    when: I read post "launch"', '    when: { readPost: ' + id + ' }')
+  const args = ['post.mdx', '--predicates', 'post.json', '--expand', '--json']
+  writeFileSync(join(temp, 'post.mdx'), feature)
+  writeFileSync(join(temp, 'post.json'), JSON.stringify({ 'pages@1': { when: { readPost: { type: 'number', pattern: 'I read post <value>' } } } }))
+  const rejected = run(...args)
+  assert.equal(rejected.status, 2)
+  assert.equal(rejected.stdout, '')
+  assert.match(rejected.stderr, /unsafe integer/i)
+
+  writeFileSync(join(temp, 'post.mdx'), feature.replace(id, JSON.stringify(id)))
+  writeFileSync(join(temp, 'post.json'), JSON.stringify({ 'pages@1': { when: { readPost: 'I read post <value>' } } }))
+  const accepted = run(...args)
+  assert.equal(accepted.status, 0, accepted.stderr)
+  assert.equal(JSON.parse(accepted.stdout).scenarios[0].when, 'I read post ' + id)
 })
 
 test('invalid inputs produce no feature and no execution', () => {

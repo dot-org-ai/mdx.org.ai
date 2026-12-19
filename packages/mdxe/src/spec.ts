@@ -22,12 +22,24 @@ export interface SpecCompilation<Feature> extends GherkinCompilation {
   gherkin: string
 }
 
+// A rounded predicate argument would silently change the expectation sent to the compiler.
+function checkIntegers(value: unknown, path = '$'): void {
+  if (typeof value === 'number' && Number.isInteger(value) && !Number.isSafeInteger(value)) {
+    throw new RangeError(`Unsafe integer at ${path}. Quote large identifiers and use a string input.`)
+  }
+  if (value && typeof value === 'object') {
+    for (const [key, child] of Object.entries(value)) checkIntegers(child, `${path}.${key}`)
+  }
+}
+
 export function readMapping(source: string, uri: string): mdxld.MDXLDData {
   if (typeof mdxld.parseYaml !== 'function') throw new Error('Update mdxld to a version with parseYaml')
   try {
     // Reject JSON extensions. The YAML pass rejects duplicate keys that JSON.parse would overwrite.
     if (/\.json$/i.test(uri)) JSON.parse(source)
-    return mdxld.parseYaml(source)
+    const data = mdxld.parseYaml(source)
+    checkIntegers(data)
+    return data
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     throw new Error(uri + ': ' + message, { cause: error })
@@ -42,7 +54,7 @@ function structured(source: string, uri: string) {
   const { children } = contractMarkdown(source)
   const header = children[0]
   if (header?.type !== 'yaml') {
-    if (/^---[ \t]*(?:\r?\n|$)/.test(source)) throw new Error('Unclosed or invalid frontmatter')
+    if (/^\uFEFF?---[ \t]*(?:\r?\n|$)/.test(source)) throw new Error('Unclosed or invalid frontmatter')
     return
   }
   // mdast strips the last line break. Restore it to preserve YAML block chomping.
@@ -51,7 +63,7 @@ function structured(source: string, uri: string) {
   const declaresFeature = data.$type === 'Feature' || (Array.isArray(data.$type) && data.$type.includes('Feature'))
   if (!declaresFeature && !Object.hasOwn(data, 'scenarios') && !(Object.hasOwn(data, 'feature') && Object.hasOwn(data, 'vocabulary'))) return
   if (data.$type !== 'Feature') throw new Error('Feature frontmatter requires $type: Feature')
-  if (children.some(node => node.type === 'code' && node.lang?.toLowerCase() === 'gherkin')) {
+  if (children.some((node) => node.type === 'code' && node.lang?.toLowerCase() === 'gherkin')) {
     throw new Error('Ambiguous contract: found Feature frontmatter and a Gherkin fence')
   }
   return data

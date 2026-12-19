@@ -25,6 +25,12 @@ author: Test
       expect(doc.content).toBe('\n# Hello World')
     })
 
+    it('reads frontmatter after an optional leading UTF-8 BOM without changing the body', () => {
+      const content = '---\r\n$type: Feature\r\n$id: https://example.com/specs/launch\r\n---\r\n# Launch\r\n'
+      expect(parse('\uFEFF' + content)).toEqual(parse(content))
+      expect(parse('\uFEFF' + content, { mode: 'flat' })).toEqual(parse(content, { mode: 'flat' }))
+    })
+
     it('should handle empty frontmatter', () => {
       const content = `---
 ---
