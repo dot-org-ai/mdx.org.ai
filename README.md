@@ -2,7 +2,9 @@
 
 A monorepo for building MDX-based AI applications that combine structured data, unstructured content, executable code, and UI components.
 
-## Why MDX?
+## Why MDXLD?
+
+The [MDX community](https://mdxjs.com/) maintains MDX. MDXLD adds linked data in optional YAML frontmatter.
 
 - **Structured Data** - YAML-LD frontmatter with JSON-LD semantics (`$id`, `$type`, `$context`)
 - **Unstructured Content** - Markdown for human-readable documentation

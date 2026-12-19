@@ -9,12 +9,12 @@ The `MDXLDDocument` is the fundamental unit of content in MDX.org.ai. It combine
 
 ```typescript
 interface MDXLDDocument<TData extends MDXLDData = MDXLDData> {
-  /** Document identifier (from $id or generated) */
+  /** Document identifier (from $id) */
   id?: string
   /** Document type (from $type) */
-  type?: string
+  type?: string | string[]
   /** JSON-LD context (from $context) */
-  context?: string | Record<string, unknown>
+  context?: string | string[] | Record<string, unknown>
   /** Structured frontmatter data */
   data: TData
   /** Raw MDX content body */
@@ -24,7 +24,7 @@ interface MDXLDDocument<TData extends MDXLDData = MDXLDData> {
 
 ## Frontmatter Data
 
-The `data` field contains parsed YAML frontmatter with special LD properties:
+In flat mode, `data` contains all parsed YAML fields. By default, the parser moves `$id`, `$type` and `$context` to `id`, `type` and `context` on the document.
 
 ```typescript
 interface MDXLDData {
@@ -33,7 +33,7 @@ interface MDXLDData {
   /** Type discriminator - maps to JSON-LD @type */
   $type?: string | string[]
   /** JSON-LD context */
-  $context?: string | Record<string, unknown>
+  $context?: string | string[] | Record<string, unknown>
   /** Additional properties */
   [key: string]: unknown
 }
@@ -68,7 +68,7 @@ import { parse, stringify } from 'mdxld'
 // Parse MDX string → Document
 const doc = parse(mdxContent)
 console.log(doc.type)    // 'BlogPost'
-console.log(doc.data.$id) // 'https://example.com/posts/hello-world'
+console.log(doc.id)      // 'https://example.com/posts/hello-world'
 
 // Stringify Document → MDX string
 const output = stringify(doc)
@@ -142,7 +142,7 @@ for (const rel of withRels.relationships) {
 
 ## JSON-LD Compatibility
 
-MDXLD frontmatter maps directly to JSON-LD:
+The [MDXLD keys](/docs/mdxld#linked-data-properties) map to these JSON-LD keywords during conversion.
 
 | MDXLD | JSON-LD | Description |
 |-------|---------|-------------|
@@ -150,18 +150,18 @@ MDXLD frontmatter maps directly to JSON-LD:
 | `$id` | `@id` | Resource identifier |
 | `$context` | `@context` | Vocabulary context |
 
-Convert to JSON-LD:
+Install `@mdxld/jsonld` alongside `mdxld`. Parse in flat mode so the converter receives all frontmatter fields together.
 
 ```typescript
-import { parse, toJsonLd } from 'mdxld'
+import { parse } from 'mdxld'
+import { toJsonLD } from '@mdxld/jsonld'
 
-const doc = parse(content)
-const jsonld = toJsonLd(doc)
+const doc = parse(mdxContent, { mode: 'flat' })
+const jsonld = toJsonLD(doc.data)
 
 // {
-//   "@context": "https://schema.org",
 //   "@type": "BlogPost",
-//   "@id": "https://example.com/posts/hello",
+//   "@id": "https://example.com/posts/hello-world",
 //   "title": "Hello World",
 //   ...
 // }

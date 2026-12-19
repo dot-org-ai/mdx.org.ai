@@ -18,9 +18,9 @@ npm install mdxld
 
 ## What is MDXLD?
 
-MDXLD extends standard MDX frontmatter with JSON-LD compatible properties, enabling semantic web capabilities in your MDX documents.
+MDXLD extends [MDX](https://mdxjs.com/) with linked data. The MDX community’s [frontmatter guide](https://mdxjs.com/guides/frontmatter/) explains why YAML metadata requires additional tooling. In MDXLD, a document can declare an identifier, a type and a context alongside ordinary fields.
 
-### Standard MDX
+### MDX with ordinary YAML frontmatter
 
 ```mdx
 ---
@@ -57,13 +57,15 @@ Content here with **semantic** meaning.
 
 ### Linked Data Properties
 
-MDXLD recognizes special frontmatter properties that map to JSON-LD:
+The parser reads the MDXLD keys below. Use `toJsonLD` from `@mdxld/jsonld` to [convert the frontmatter](/docs/Document#json-ld-compatibility) for a JSON-LD consumer.
 
 | MDXLD | JSON-LD | Description |
 |-------|---------|-------------|
 | `$type` | `@type` | Document or entity type |
 | `$id` | `@id` | Unique identifier (URI) |
 | `$context` | `@context` | JSON-LD context |
+
+[JSON-LD 1.1](https://www.w3.org/TR/json-ld11/#aliasing-keywords) allows a context to define `$id` and `$type` as aliases for `@id` and `@type`. The dollar signs alone have no special meaning to a JSON-LD processor. JSON-LD forbids aliasing `@context`, so the converter writes that keyword explicitly.
 
 ### Document Structure
 
@@ -78,7 +80,9 @@ interface MDXLDDocument {
   /** Optional document identifier */
   id?: string
   /** Optional document type */
-  type?: string
+  type?: string | string[]
+  /** Optional linked data context */
+  context?: string | string[] | Record<string, unknown>
 }
 ```
 
@@ -99,9 +103,9 @@ title: My First Post
 Hello, world!
 `)
 
-console.log(doc.data.$type) // 'BlogPost'
+console.log(doc.type)       // 'BlogPost'
 console.log(doc.data.title) // 'My First Post'
-console.log(doc.content)    // '# My First Post\n\nHello, world!'
+console.log(doc.content.trim()) // '# My First Post\n\nHello, world!'
 ```
 
 ### Stringifying
@@ -235,7 +239,7 @@ import type { MDXLDDocument } from 'mdxld'
 
 function processDocument(doc: MDXLDDocument) {
   // Full autocomplete and type checking
-  if (doc.data.$type === 'Article') {
+  if (doc.type === 'Article') {
     // Handle articles
   }
 }

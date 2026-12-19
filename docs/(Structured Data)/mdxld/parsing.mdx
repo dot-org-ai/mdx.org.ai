@@ -32,10 +32,12 @@ interface MDXLDDocument {
   data: MDXLDData
   /** Document content (without frontmatter) */
   content: string
-  /** Document identifier (from $id or @id) */
+  /** Document identifier (from $id) */
   id?: string
-  /** Document type (from $type or @type) */
-  type?: string
+  /** Document type (from $type) */
+  type?: string | string[]
+  /** Linked data context (from $context) */
+  context?: string | string[] | Record<string, unknown>
 }
 ```
 
@@ -56,15 +58,14 @@ Content...
 
 console.log(doc.type)  // 'Article'
 console.log(doc.id)    // 'https://example.com/article/1'
-console.log(doc.data.$context)  // 'https://schema.org'
+console.log(doc.context) // 'https://schema.org'
 ```
 
 ## JSON-LD Compatibility
 
-Both `$` and `@` prefixes are supported:
+In the default expanded mode, `parse` extracts `$id`, `$type` and `$context` to the document. Quoted JSON-LD keywords stay in `data`. Use [the converter](/docs/Document#json-ld-compatibility) when you need JSON-LD output.
 
 ```typescript
-// These are equivalent
 const doc1 = parse(`---
 $type: Article
 $id: urn:article:1
@@ -77,7 +78,9 @@ const doc2 = parse(`---
 ---
 `)
 
-console.log(doc1.type === doc2.type) // true
+console.log(doc1.type)          // 'Article'
+console.log(doc2.type)          // undefined
+console.log(doc2.data['@type']) // 'Article'
 ```
 
 ## Handling Edge Cases

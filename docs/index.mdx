@@ -7,16 +7,16 @@ pages: [index, structured-data, unstructured-content, executable-code, ui-compon
 
 # MDX.org.ai
 
-MDX.org.ai extends MDX to combine four integrated layers in a single document format:
+The [MDX community](https://mdxjs.com/) maintains MDX, which lets you use JSX in Markdown. [MDXLD](/docs/mdxld) adds linked data in optional YAML frontmatter. The [MDX frontmatter guide](https://mdxjs.com/guides/frontmatter/) explains how to enable frontmatter in an MDX toolchain.
 
-- **Structured Data** - YAML-LD frontmatter with JSON-LD semantics
+- **Structured Data** - YAML frontmatter with MDXLD identifiers and types
 - **Unstructured Content** - Markdown prose with rich formatting
 - **Executable Code** - TypeScript/JSX for logic and interactions
 - **UI Components** - React components for rendering
 
-## The Four Layers
+## An MDXLD document
 
-Every MDX document naturally contains these four distinct layers:
+This example combines data, prose, code and components in one file.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -75,12 +75,12 @@ author: /authors/jane
 This is an **MDXLD** document with linked data.
 `)
 
-console.log(doc.data.$type)  // 'Article'
+console.log(doc.type)        // 'Article'
 console.log(doc.data.title)  // 'Hello World'
-console.log(doc.content)     // '# Hello World\n\nThis is an **MDXLD**...'
+console.log(doc.content.trimStart()) // '# Hello World\n\nThis is an **MDXLD**...'
 ```
 
-## The Four Layers in Detail
+## Packages by task
 
 ### Structured Data
 
@@ -156,9 +156,9 @@ See the [UI Components overview](/docs/ui-components).
 
 ## Key Features
 
-### Linked Data with YAML-LD
+### Linked data in frontmatter
 
-MDXLD extends frontmatter with JSON-LD compatible properties:
+The [linked data properties](/docs/mdxld#linked-data-properties) in this example map to JSON-LD keywords during conversion.
 
 ```yaml
 ---
@@ -187,7 +187,7 @@ const Article = type({
   'publishedAt?': 'Date',
 })
 
-const doc = parse(content)
+const doc = parse(content, { mode: 'flat' })
 const result = Article(doc.data)
 ```
 

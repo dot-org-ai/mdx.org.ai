@@ -54,7 +54,7 @@ Welcome to this tutorial on MDXLD!
 - Validating document schemas
 `
 
-const doc = parse(content)
+const doc = parse(content, { mode: 'flat' })
 
 console.log(doc.data)
 // {
@@ -135,7 +135,7 @@ console.log(extractHeadings(ast))
 
 ## Linked Data Properties
 
-MDXLD supports special properties that provide semantic meaning:
+Use dollar-prefixed keys in MDXLD frontmatter. The names after the slash below are the corresponding [JSON-LD keywords](/docs/mdxld#linked-data-properties).
 
 ### $type / @type
 
@@ -144,8 +144,6 @@ Define the type of your document:
 ```yaml
 ---
 $type: Article
-# or
-"@type": Article
 ---
 ```
 
@@ -156,8 +154,6 @@ Provide a unique identifier:
 ```yaml
 ---
 $id: https://example.com/articles/my-article
-# or
-"@id": urn:uuid:550e8400-e29b-41d4-a716-446655440000
 ---
 ```
 
@@ -168,7 +164,13 @@ Specify a JSON-LD context:
 ```yaml
 ---
 $context: https://schema.org
-# or a custom context
+---
+```
+
+Alternatively, define a custom context in the document.
+
+```yaml
+---
 $context:
   "@vocab": https://example.com/vocab#
   author: https://schema.org/author
