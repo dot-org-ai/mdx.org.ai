@@ -1,0 +1,8 @@
+# @mdxe/isolate
+
+## 3.0.0
+
+### Patch Changes
+
+- Updated dependencies [3a5c309]
+  - mdxld@1.9.2
