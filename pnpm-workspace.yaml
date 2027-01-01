@@ -1,9 +1,0 @@
-packages:
-  - 'apps/*'
-  - 'packages/*'
-  - 'packages/@mdxe/*'
-  - 'packages/@mdxai/*'
-  - 'packages/@mdxdb/*'
-  - 'packages/@mdxld/*'
-  - 'packages/@mdxui/*'
-  - 'primitives/packages/*'
