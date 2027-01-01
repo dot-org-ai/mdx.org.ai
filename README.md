@@ -1,6 +1,10 @@
 # mdx.org.ai
 
-A monorepo for building MDX-based AI applications that combine structured data, unstructured content, executable code, and UI components.
+Bring prose, structured data and executable examples together in one portable document.
+
+The [launch announcement](packages/mdxe/examples/launch.mdx) says Friday in preview and Monday in production. Its frontmatter describes both cases. Follow the [compiler setup](packages/mdxe/README.md#compile-a-digital-specs-feature) to inspect them with `mdxe spec`. Compilation leaves the steps for a host to run explicitly.
+
+[Roadmap](ROADMAP.md) · [Orchestrator brief](DEV.md) · [Quick start](#quick-start)
 
 ## Why MDX?
 
@@ -25,14 +29,14 @@ A monorepo for building MDX-based AI applications that combine structured data, 
 | **mdxld** | Parse, stringify, validate, and compile MDXLD documents |
 | **mdxdb** | Database abstraction with graph relationships and vector search |
 | **mdxe** | Execute MDX in different environments and protocols |
-| **mdxui** | Render MDX to different output formats — lives in [dot-do/ui](https://github.com/dot-do/ui), consumed here from npm |
+| **mdxui** | Render MDX to different output formats through external npm packages |
 | **mdxai** | AI integrations for generation, enrichment, and agents |
 
 ### @mdxui - Rendering & Output Formats
 
 **"How does a component render to X format?"**
 
-`mdxui` and `@mdxui/*` live in [dot-do/ui](https://github.com/dot-do/ui) and are consumed here from npm only (no @mdxui sources in this repo). The format renderers that used to be here moved there; `@mdxui/markdown` became the `md` register of `@mdxui/text`.
+This workspace consumes `@mdxui` packages from npm. The [ownership check](test/repo/mdxui-home.test.ts) keeps renderer sources external. The [roadmap](ROADMAP.md) proposes evaluating shared data types and validators separately. The former `@mdxui/markdown` entry is now the `md` format of `@mdxui/text`.
 
 | Package (npm) | Used here for |
 |---------------|---------------|
@@ -188,7 +192,7 @@ export const greeting = () => "Hello!"
 
 ## Example: Rendering to Multiple Formats
 
-The renderers are npm packages from [dot-do/ui](https://github.com/dot-do/ui); `@mdxe/hono` negotiates them by extension / `Accept` and `@mdxe/workers` emits them as static assets.
+The renderers are npm packages. `@mdxe/hono` negotiates them by extension or `Accept`, and `@mdxe/workers` emits them as static assets.
 
 ```typescript
 import { parse } from 'mdxld'
