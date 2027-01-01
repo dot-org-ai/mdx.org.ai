@@ -1,88 +1,145 @@
 ---
 $type: APIReference
+$id: https://api.qa/api
 title: API Reference
-description: API testing service
+description: The external verifier for agent-first APIs — grade pages, on-demand verification, and pinned-spec acceptance.
 ---
 
 # API Reference
 
-Run AI-powered API tests.
+api.qa is a pure pipeline — **observe → judge → attest**. Every response is
+derived only from the target’s own published surfaces (llms.txt, agents.json,
+icp.json, OpenAPI, MCP declaration, 402 offers). Nothing about the verdict is
+writable by the target being verified.
 
-## Run Tests
+## Grade a domain
+
+The atomic unit: a public grade page. Letter grade (A+–F) + the 10-point AX
+score + per-check verdicts + the evidence bundle.
 
 ```bash
-POST https://api.qa/run
+GET https://api.qa/{domain}
+Accept: application/json
+```
+
+```json
+{
+  "target": "auto.dev",
+  "grade": "B",
+  "axScore": 8,
+  "mode": "remote",
+  "attested": true,
+  "verifier": "api.qa v0.1.0",
+  "seed": 42,
+  "verifiedAt": "2026-07-19T10:54:05.854Z",
+  "evidenceDigest": "b1b4d72b…",
+  "reportDigest": "5d6e000f…",
+  "checks": [
+    { "id": "llms-txt", "verdict": "PASS" },
+    { "id": "keyless-flow", "verdict": "FAIL", "note": "GET /api/vin/{vin} requires an API key" },
+    { "id": "offers-402", "verdict": "FAIL", "note": "free-tier exhaustion returns 429, not a structured 402" },
+    { "id": "claims-honesty", "verdict": "PASS" }
+  ],
+  "attestation": { "alg": "Ed25519", "signature": "…" }
+}
+```
+
+A browser `Accept` gets the HTML grade page; an agent `Accept` gets JSON. The
+FAILs are the punch list, not a judgment.
+
+## api.qa grades api.qa
+
+```bash
+GET https://api.qa/self
+```
+
+Runs the same `verifyTarget()` core against api.qa’s own Worker through a
+loopback fetcher — zero network. Returns `Grade A+ · AX 10/10 · attested`.
+
+## On-demand verification (pinned-spec acceptance)
+
+The acceptance gate a hill-climbing fleet optimizes against but cannot edit.
+The request names an `expectedDigest`, not a file path.
+
+```bash
+POST https://api.qa/verify
 Content-Type: application/json
 
 {
-  "suite": "user-api-tests",
-  "baseUrl": "https://api.example.com",
-  "auth": { "type": "bearer", "token": "..." }
+  "target": "https://my-deployed-target.example",
+  "specText": "{ …golden scenario… }",
+  "expectedDigest": "sha256:9f2c…",
+  "seed": 42
 }
 ```
 
 ```json
 {
-  "id": "run_abc",
-  "status": "running",
-  "tests": 12,
-  "resultsUrl": "https://api.qa/results/run_abc"
+  "passed": true,
+  "target": "https://my-deployed-target.example",
+  "expectedDigest": "sha256:9f2c…",
+  "attested": true,
+  "reportDigest": "…",
+  "attestation": { "alg": "Ed25519", "signature": "…" }
 }
 ```
 
-## Generate Tests
+If `sha256(specText) !== expectedDigest` the run **refuses before any probe
+fires** with `spec digest mismatch` — a worker that edited its local spec copy
+cannot pass. Pinned mode is consent mode: because the target is the caller’s
+own, write probes (`allowWrites`) are permitted.
+
+## The 402 boundary (offers, not errors)
 
 ```bash
-POST https://api.qa/generate
+GET https://api.qa/offers/attested-run
+```
+
+```http
+HTTP/1.1 402 Payment Required
 Content-Type: application/json
-
-{
-  "openapi": "https://api.example.com/openapi.json",
-  "coverage": ["happy-path", "edge-cases", "security"]
-}
-```
-
-## Results
-
-```bash
-GET https://api.qa/results/run_abc
 ```
 
 ```json
 {
-  "id": "run_abc",
-  "status": "completed",
-  "passed": 10,
-  "failed": 2,
-  "tests": [
-    { "name": "Create user with valid data", "status": "passed", "duration": "120ms" },
-    { "name": "Invalid email returns 400", "status": "failed", "error": "Expected 400, got 500" }
-  ]
+  "id": "attested-run",
+  "title": "On-demand attested verification run",
+  "price": { "amount": 5, "currency": "USD", "interval": "one-time" },
+  "checkoutUrl": "https://api.qa/checkout/attested-run"
 }
 ```
 
-## SDK
+Keyless public verification stays free; durable attested evidence and the CI
+webhook are structured offers an agent (or a procurement agent) can settle.
 
-```ts
-import { apiqa } from 'api.qa'
+## Attestation & replay
 
-// Run tests
-const results = await apiqa.run('./tests/', {
-  baseUrl: 'https://api.example.com'
-})
+Every remote report is Ed25519-signed over `sha256(canonicalJson(report))`
+with the evidence embedded. Anyone can re-verify offline:
 
-// Generate tests from OpenAPI
-const tests = await apiqa.generate({
-  openapi: 'https://api.example.com/openapi.json'
-})
-```
+- **`verifyAttestation(report)`** — check the signature against the report digest.
+- **`rejudge(report)`** — re-run the pure judge over the embedded evidence and
+  confirm the grade reproduces. Same evidence cannot re-judge to a different
+  verdict; determinism removes the flake-mining channel.
 
-## CLI
+## CLI (advisory)
+
+Local runs carry `attested: false` and no signature — advisory by construction,
+which is exactly right *inside* a hill-climb loop.
 
 ```bash
-# Run tests
-npx api.qa run ./tests --base-url https://api.example.com
+# Grade a live domain (advisory)
+npx autonomous-qa auto.dev
 
-# Generate tests
-npx api.qa generate https://api.example.com/openapi.json -o ./tests
+# Hill-climb against a pinned spec on your dev URL
+npx autonomous-qa verify http://localhost:8787 \
+  --spec specs/golden-scenario.spec.json \
+  --expect-digest sha256:9f2c…
+
+# Mint a pin once (digest goes to the orchestrator/vault, not the workers)
+npx autonomous-qa spec-digest examples/golden-scenario.spec.json
 ```
+
+> The npm package is published as **`autonomous-qa`**. The signing key that
+> mints attested verdicts lives only as a deploy secret on the held-out
+> service — never in any repo.

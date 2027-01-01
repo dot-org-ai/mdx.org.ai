@@ -2,8 +2,8 @@
 $type: LandingPage
 $id: https://api.qa
 name: api.qa
-title: AI-Powered API Testing
-description: Test everything. Write nothing. AI generates comprehensive tests from your API spec.
+title: The External Verifier for Agent-First APIs
+description: An independent, deterministic, Ed25519-signed verdict on whether your API works as described — a grade your fleet cannot game.
 layout: dusk
 ---
 
@@ -11,8 +11,8 @@ import { DuskLayout } from '@mdxui/tailark/templates'
 
 export const siteData = {
   name: 'api.qa',
-  title: 'AI-Powered API Testing',
-  description: 'Test everything. Write nothing. AI generates comprehensive tests from your API spec.',
+  title: 'The External Verifier for Agent-First APIs',
+  description: 'An independent, deterministic, Ed25519-signed verdict on whether your API works as described — a grade your fleet cannot game.',
   layout: 'dusk',
 
   gradient: 'green-cyan' as const,
@@ -21,139 +21,155 @@ export const siteData = {
   header: {
     brand: { name: 'api.qa', href: '/' },
     navigation: [
-      { label: 'Features', href: '#features' },
+      { label: 'How it works', href: '#features' },
+      { label: 'Grade', href: '#grade' },
       { label: 'Docs', href: '/docs' },
       { label: 'Pricing', href: '#pricing' },
     ],
     actions: [
-      { label: 'Login', href: '/login', variant: 'ghost' as const },
-      { label: 'Test Your API', href: '/test', variant: 'primary' as const },
+      { label: 'GitHub', href: 'https://github.com/dot-do/api.qa', variant: 'ghost' as const },
+      { label: 'Grade an API', href: '/self', variant: 'primary' as const },
     ],
   },
 
   hero: {
-    announcement: { text: '100% endpoint coverage, 0% test maintenance', href: '/blog/ai-testing' },
-    headline: 'Ship with Confidence',
-    description: 'Stop writing API tests manually. Point API.qa at your endpoints—AI analyzes your spec, generates comprehensive tests, and catches bugs before users do. Coverage without the effort.',
-    primaryAction: { label: 'Test Your API Now', href: '/test' },
-    secondaryAction: { label: 'See Example Tests', href: '/examples' },
+    announcement: { text: 'SSL Labs, but for how well an API works for agents', href: '/docs' },
+    headline: 'Green because it works — not because it gamed the test',
+    description: 'api.qa/{domain} returns a letter grade (A+–F) and a 10-point AX score computed only from a target’s own published machine surfaces. The verdict is deterministic, replayable, and Ed25519-signed — and a fleet optimizing for it cannot edit the tests, pin a friendlier spec, or forge a report.',
+    primaryAction: { label: 'Grade your API', href: '/self' },
+    secondaryAction: { label: 'Read the design', href: '/docs' },
     trustedBy: [
-      { name: 'Stripe' },
-      { name: 'Twilio' },
-      { name: 'Plaid' },
+      { name: 'Agent fleets' },
+      { name: 'Orchestrators' },
+      { name: 'Procurement agents' },
     ],
   },
 
   features: {
-    headline: 'Tests That Write Themselves',
-    description: 'Connect your API. Get coverage. Sleep better.',
+    headline: 'A fitness function held outside the fleet’s write access',
+    description: 'Every mechanism exists because of a specific Goodhart attack. The core anti-cheat already works: 52 tests pass, and api.qa self-grades 10/10 A+ through its own public protocols.',
     features: [
       {
-        title: 'Auto-Discovery',
-        description: 'Point at your API or OpenAPI spec. We find every endpoint, parameter, and response type.',
+        title: 'Derived at run time',
+        description: 'Checks are computed from the target’s published surfaces — llms.txt, agents.json, icp.json, OpenAPI, MCP declaration, 402 offers. There are zero repo-local test files to rewrite until green.',
       },
       {
-        title: 'Smart Generation',
-        description: 'AI creates tests for happy paths, edge cases, error conditions, and authentication flows.',
+        title: 'Pinned-digest gate',
+        description: 'Acceptance names a sha256 digest, not a file path. Supply a spec that doesn’t hash to the expected digest and the run refuses before a single probe fires. The pin lives with the orchestrator, not the workers.',
       },
       {
-        title: 'Real-Time Monitoring',
-        description: 'Tests run on every deploy. Get alerted instantly when something breaks.',
+        title: 'Held-out signing key',
+        description: 'Attested verdicts are Ed25519-signed by a key that lives only as a deploy secret. A fleet that owns the code still cannot mint attested history. Local runs are advisory and unsigned by construction.',
       },
       {
-        title: 'Self-Updating',
-        description: 'API changed? Tests update automatically. No maintenance burden.',
+        title: 'Deterministic + replayable',
+        description: 'A verdict is a pure function of (published contracts, observed behavior, pinned digest, seed, verifier version). The evidence bundle is embedded — anyone can re-judge it offline and confirm the grade reproduces.',
       },
       {
-        title: 'CI Integration',
-        description: 'Works with GitHub Actions, GitLab CI, Jenkins, CircleCI. Block broken deploys.',
+        title: 'Seeded sampling, no flake-mining',
+        description: 'Endpoint sampling is seeded fresh per run and recorded in the report. Overfitting to one run’s probes fails the next, and the same evidence cannot re-judge to a different verdict.',
       },
       {
-        title: 'Coverage Reports',
-        description: 'See exactly what\'s tested. Identify gaps. Prove quality to stakeholders.',
+        title: 'Honesty caps the grade',
+        description: 'Two non-scoring checks — schema-conformance and claims-honesty — cap the grade at C when a surface lies. A lying surface scores worse than a missing one.',
       },
     ],
   },
 
   testimonials: {
-    headline: 'QA Teams Rejoice',
+    headline: 'The proof URL is the atomic unit',
     testimonials: [
       {
-        quote: 'We had 30% API coverage. API.qa got us to 100% in an afternoon. Our deploy confidence transformed overnight.',
+        quote: 'Our definition of done stopped being “my local tests pass” and became “the deployed verifier says passed:true.” The workers cannot touch that surface, so they had to actually fix the API.',
         author: {
-          name: 'James Chen',
-          title: 'Backend Lead',
-          company: 'FinTech Co',
+          name: 'Fleet Orchestrator',
+          title: 'Hill-climbing loop',
+          company: 'B2A2D',
         },
       },
       {
-        quote: 'Manual test maintenance was killing us. Now tests update themselves. We haven\'t touched them in months.',
+        quote: 'Before integrating a third-party API we read api.qa/{their-domain}. The AX score tells us what an agent can actually do there keylessly, and the evidence bundle is the receipts — verifiable without trusting the vendor.',
         author: {
-          name: 'Priya Patel',
-          title: 'QA Manager',
-          company: 'SaaSify',
+          name: 'Evaluator Agent',
+          title: 'Integration decision',
+          company: 'B2A',
         },
       },
     ],
   },
 
   pricing: {
-    headline: 'Start Testing Free',
-    description: 'Full features. Unlimited endpoints. Pay when you scale.',
+    headline: 'Public verification is free. You pay for durable, attested evidence.',
+    description: 'Keyless grade pages stay free forever — that is the point. Money enters at the boundaries, as structured 402 offers an agent can settle.',
     tiers: [
       {
-        name: 'Free',
+        name: 'Public grade',
         price: { monthly: '$0' },
-        features: ['1 API', '50 endpoints', 'Daily test runs', 'Basic reports'],
-        cta: 'Start Free',
+        features: [
+          'GET api.qa/{domain} — letter grade + AX score',
+          'Per-check verdicts and the punch list',
+          'Advisory local runs: npx autonomous-qa',
+          'Keyless, no signup',
+        ],
+        cta: 'Grade an API',
       },
       {
-        name: 'Pro',
-        price: { monthly: '$49' },
-        features: ['5 APIs', 'Unlimited endpoints', 'Continuous testing', 'CI integration', 'Slack alerts'],
-        cta: 'Go Pro',
+        name: 'Attested run',
+        price: { monthly: '$5' },
+        features: [
+          'On-demand, Ed25519-signed verdict',
+          'Embedded evidence bundle — replayable offline',
+          'Portable proof URL that survives a handover',
+          'Settled as a 402 offer (one-time)',
+        ],
+        cta: 'Get attested',
         featured: true,
       },
       {
-        name: 'Enterprise',
-        price: { monthly: '$199' },
-        features: ['Unlimited APIs', 'Custom test logic', 'SSO', 'On-prem option', 'Dedicated support'],
-        cta: 'Contact Sales',
+        name: 'CI webhook',
+        price: { monthly: '$20' },
+        features: [
+          'Re-verify on every deploy',
+          'Freshness gate against time-shifted state',
+          'Reverify-as-a-subscription',
+          'Grade timeline + badge (roadmap)',
+        ],
+        cta: 'Subscribe',
       },
     ],
   },
 
   cta: {
-    headline: 'Stop Writing Tests',
-    description: 'AI catches the bugs. You build the features.',
-    action: { label: 'Test Your API', href: '/test' },
+    headline: 'Attack the product, not the verifier',
+    description: 'A fleet whose reward is api.qa-green will attack the test before it fixes the product. So we built the one grade it cannot game.',
+    action: { label: 'See api.qa grade api.qa', href: '/self' },
   },
 
   footer: {
     brand: {
       name: 'api.qa',
-      description: 'AI-powered API testing.',
+      description: 'The external third-party verifier for agent-first APIs. Published as the autonomous-qa package.',
     },
     columns: [
       {
         title: 'Product',
         links: [
-          { text: 'Features', href: '#features' },
+          { text: 'How it works', href: '#features' },
+          { text: 'The AX score', href: '#grade' },
           { text: 'Pricing', href: '#pricing' },
-          { text: 'Documentation', href: '/docs' },
         ],
       },
       {
-        title: 'Resources',
+        title: 'Developers',
         links: [
-          { text: 'Blog', href: '/blog' },
-          { text: 'Examples', href: '/examples' },
-          { text: 'Status', href: '/status' },
+          { text: 'Docs', href: '/docs' },
+          { text: 'API', href: '/api' },
+          { text: 'MCP', href: '/mcp' },
         ],
       },
     ],
     legal: {
-      copyright: '© 2024 api.qa',
+      copyright: '© 2026 api.qa',
     },
   },
 }

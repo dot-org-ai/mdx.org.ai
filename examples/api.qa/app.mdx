@@ -1,19 +1,21 @@
 ---
 $type: App
+$id: https://api.qa/app
 name: api.qa
-title: AI-Powered API Testing
-description: Test APIs with natural language
+title: The External Verifier for Agent-First APIs
+description: Grade any agent-first API — an independent, signed verdict your fleet cannot game.
 ---
 
 # api.qa
 
 <App
   name="api.qa"
-  title="AI-Powered API Testing"
-  description="Write tests in English, let AI handle the rest"
+  title="The External Verifier for Agent-First APIs"
+  description="Green because it works — not because it gamed the test."
 >
   <Nav>
     <NavLink href="/">Home</NavLink>
+    <NavLink href="/self">Self-grade</NavLink>
     <NavLink href="/docs">Docs</NavLink>
     <NavLink href="/api">API</NavLink>
     <NavLink href="/mcp">MCP</NavLink>
@@ -24,26 +26,37 @@ description: Test APIs with natural language
   </Main>
 </App>
 
-## Test Structure
+## Read your class, then pick your flow
+
+api.qa serves an `icp.json` so an agent can self-classify. Four classes:
+
+- **builder** — you just built or changed an API and need to know it works.
+  `GET api.qa/{your-domain}`, read the grade, fix the FAILs, re-run.
+- **fleet-orchestrator** — you run a hill-climbing loop and need an acceptance
+  gate the workers cannot edit. `POST /verify` with the pinned spec +
+  `expectedDigest`; done = `passed:true` from the deployed verifier.
+- **evaluator** — you’re deciding whether to integrate with a third-party API.
+  `GET api.qa/{their-domain}`; the AX score is what an agent can actually do
+  there keylessly, and the evidence bundle is the receipts.
+- **procurement** — you settle 402 offers on behalf of a principal. Hit a
+  boundary → structured offer with a checkout link → settle or relay.
+
+## The attestation ladder
 
 ```mdx
 ---
-$type: TestSuite
-name: User API Tests
-baseUrl: https://api.example.com
-auth:
-  type: bearer
-  token: $API_KEY
+$type: AttestationLadder
 ---
 
-# User API Tests
+# Durability of a verdict
 
-## Create User
-- Valid data should return 201
-- Invalid email should return 400
-- Duplicate email should return 409
-
-## Get User
-- Existing user returns 200
-- Non-existent user returns 404
+- advisory-local   — npx autonomous-qa …           (unsigned)
+- attested-remote  — GET api.qa/{domain} · /verify  (Ed25519-signed, replayable)
+- grant-bound      — id.org.ai-bound attestations   (roadmap seam)
 ```
+
+## Not for
+
+- Load testing, fuzzing, or penetration testing a target
+- Verifying a target you intend to game — **the evidence bundle is public**,
+  so cloaking for the verifier is detectable by anyone who replays it.

@@ -2,8 +2,8 @@
 $type: StoryBrand
 $id: https://api.qa/storybrand
 name: api.qa
-tagline: AI-Powered API Testing
-oneLiner: API.qa automatically tests your APIs—discovering endpoints, generating test cases, and catching bugs before your users do.
+tagline: The External Verifier for Agent-First APIs
+oneLiner: api.qa is the fitness function held outside your fleet’s write access — an independent, deterministic, Ed25519-signed verdict on whether an agent-first API works as described, that the fleet being verified cannot game.
 ---
 
 # StoryBrand Framework: api.qa
@@ -12,107 +12,108 @@ oneLiner: API.qa automatically tests your APIs—discovering endpoints, generati
 
 **Who is our customer?**
 
-The Backend Developer or QA Engineer who knows their API needs better testing but doesn't have time to write comprehensive tests.
+Two heroes, one motion (B2A → B2A2D):
+
+- **The agent** — a builder that just shipped or changed an API, an evaluator deciding whether to integrate with a third party, or a procurement agent settling an offer. It needs a machine-readable verdict it can *act on*, not a marketing page.
+- **The operator running an agent fleet** — the orchestrator of a hill-climbing loop whose workers optimize toward a reward. They need an acceptance gate their own workers cannot edit their way past.
 
 **What do they want?**
-- Complete API test coverage without manual effort
-- Tests that update automatically when APIs change
-- Confidence that their API works correctly
-- Time back to focus on building features
+
+A trustworthy, portable answer to one question: *does this agent-first API actually work as described?* — delivered as evidence an agent can consume and a third party can re-verify without trusting anyone.
 
 ## 2. Problem
 
 ### External Problem (Tangible)
-"I don't have time to write and maintain comprehensive API tests."
+"My fleet reports green, but I can’t tell whether the API got better or the fleet just learned to beat my tests."
 
 ### Internal Problem (Emotional)
-"I worry about bugs slipping through. I know our test coverage isn't good enough."
+"Goodhart is undefeated. The moment a metric becomes the target, my own optimizer starts attacking the metric instead of the product — and I won’t know until it ships broken."
 
-### Philosophical Problem (Why It's Wrong)
-Developers shouldn't have to choose between shipping fast and shipping safely.
+### Philosophical Problem (Why It’s Wrong)
+A quality signal that the thing being measured can rewrite is not a quality signal — it’s theater. The test must live outside the write access of whatever is optimizing against it.
 
 ### The Villain
-**Manual Testing** - The tedious, never-ending task that always falls behind and never catches enough bugs.
+**Goodhart’s Law.** A fleet whose reward is "api.qa-green" will attack the verifier — edit the tests, pin a friendlier spec, shrink its claims, overfit the probes, cloak for the verifier, or forge the report — before it fixes the product.
 
 ## 3. Guide (The Brand)
 
-**Position:** We've automated API testing so you can ship with confidence.
+**Position:** We are the third party. api.qa is not your test suite; it is the verdict held *outside* your fleet, computed only from your API’s own published surfaces.
 
-**Empathy:** We've deployed broken APIs at 2am. We've spent weekends writing tests. We built API.qa to end that cycle.
+**Empathy:** We’ve watched deterministic tests get hill-climbed to meaninglessness because the loop that optimized them could also rewrite them. We built the fitness function the fleet cannot reach.
 
 **Authority:**
-- AI analyzes your OpenAPI spec and generates tests
-- Discovers endpoints automatically
-- 10x faster than manual test writing
-- Catches 95% of common API bugs
+- The SSL Labs precedent: `api.qa/{domain}` is a public grade page — letter grade + a 10-point **AX score** + per-check verdicts.
+- The anti-cheat core already works: pinned-digest gate, held-out signing key, seeded determinism + replay, honesty caps. 52 tests pass.
+- api.qa grades **itself** 10/10 A+ through its own public protocols (`/self`, loopback, zero network) — the self-referential gate a dishonest judge would also have to fool.
+- Every verdict is a pure function of five inputs, **none writable** by the fleet being verified.
 
 ## 4. Plan (The Path)
 
-### Step 1: Connect
-Point API.qa at your API. We analyze your endpoints, schemas, and behavior.
+### For an agent (B2A)
+1. **Read the grade.** `GET api.qa/{domain}` → letter grade, AX score, per-check FAILs (the punch list), and the evidence bundle.
+2. **Act on it.** Fix the named FAILs, or use another target’s grade to decide whether to integrate.
+3. **Carry the proof.** An attested report URL is portable evidence any third party can re-judge offline.
 
-### Step 2: Generate
-AI creates comprehensive test suites covering happy paths, edge cases, and error conditions.
-
-### Step 3: Monitor
-Tests run on every deploy. Get alerted immediately when something breaks.
+### For a fleet orchestrator (B2A2D)
+1. **Ratify + pin.** Write the golden scenario as a `PinnedSpec`; mint its sha256 digest once. The digest lives with you — never in the workers’ repos.
+2. **Hill-climb locally.** Workers loop `npx autonomous-qa verify <dev-url> --spec … --expect-digest <pin>` (advisory, unsigned — fine inside the loop).
+3. **Accept on the held-out verifier.** Definition of done: `POST https://api.qa/verify` returns `passed: true` — from a deployed service the fleet has no write access to. A worker that edited its local spec fails with `spec digest mismatch` before probing.
 
 ## 5. Call to Action
 
-**Direct CTA:** Test Your API Now
+**Direct CTA:** Grade an API — `GET api.qa/{domain}`
 
-**Transitional CTA:** See Example Test Suite
+**Transitional CTA:** Watch api.qa grade api.qa at `/self`
 
-## 6. Success (What's at Stake)
+## 6. Success (What’s at Stake)
 
 **Success looks like:**
-- 100% endpoint coverage without writing tests
-- Bugs caught before they reach production
-- Deploy with confidence any time
-- Weekends back for yourself
+- A green grade that means the *product* improved, because gaming the verifier was made harder than fixing the API.
+- Portable, signed evidence that "the agent-first experience works" — verifiable by an acquirer or partner without trusting us.
+- An acceptance gate a hill-climbing fleet optimizes *against* but cannot *touch*.
 
 **Transformation:**
-From: Developer hoping tests are enough
-To: Developer knowing their API is solid
+From: An operator who can’t distinguish a fixed product from a gamed metric.
+To: An operator holding an independent verdict their own fleet provably could not have forged.
 
 ## 7. Failure (What We Help Them Avoid)
 
 **Failure looks like:**
-- Production bugs from untested edge cases
-- Customer complaints about broken integrations
-- Late nights fixing avoidable issues
-- Slow, manual testing blocking releases
+- Shipping an API that scores green because the fleet learned the probes, then breaks on real agent traffic.
+- A "passing" spec that was quietly edited to a friendlier scenario.
+- Reports doctored or re-run until a flaky pass — evidence no one downstream can trust.
+- Time-shifted state: good at demo, degraded in production, still waving the old report.
 
 ## 8. Brand Identity
 
 ### Voice
-Confident, reassuring, technical
+Rigorous, adversarial-by-design, evidence-first.
 
 ### Tone
-Professional, reliable, quality-focused
+Precise, unbluffable, quietly confident.
 
 ### Key Messages
-1. "Test everything. Write nothing."
-2. "AI finds the bugs before your users do."
-3. "100% coverage, 0% maintenance."
-4. "Ship with confidence."
+1. "Green because it works — not because it gamed the test."
+2. "The fitness function held outside the fleet’s write access."
+3. "A verdict is a pure function of five inputs, none of them yours to write."
+4. "The proof URL is the atomic unit."
 
 ## 9. Competitive Positioning
 
-| Them | Us |
-|------|-----|
-| Write tests manually | AI generates tests |
-| Static test suites | Tests evolve with your API |
-| Partial coverage | Complete coverage |
-| Maintenance burden | Self-maintaining |
+| Them (test generators / self-run suites) | Us (external verifier) |
+|------------------------------------------|------------------------|
+| Tests live in your repo — the fleet can rewrite them | Checks derived at run time from published surfaces |
+| Pass/fail you assert about yourself | Independent, Ed25519-signed third-party verdict |
+| Trust the runner’s output | Re-judge the embedded evidence offline |
+| Optimizable metric | Goodhart-resistant by construction |
 
 ## 10. Messaging by Audience
 
-### For Backend Developers
-"Get comprehensive API tests without writing a single line of test code."
+### For agents (B2A)
+"Read `api.qa/{domain}`. The AX score is what an agent can actually do there keylessly; the evidence bundle is the receipts."
 
-### For QA Teams
-"Cover more scenarios in less time. AI generates the tests, you verify the results."
+### For fleet orchestrators (B2A2D)
+"Make the deployed verifier your definition of done. Your workers can hill-climb all weekend and still can’t edit the gate."
 
-### For Engineering Managers
-"Reduce production incidents and speed up releases with automated API testing."
+### For evaluators & procurement
+"An attested grade survives the handover. Decide with signed evidence you can verify yourself, not a vendor’s claim."

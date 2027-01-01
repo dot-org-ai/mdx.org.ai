@@ -1,37 +1,46 @@
 ---
 $type: DocsIndex
+$id: https://api.qa/docs
 title: Documentation
-description: AI-powered API testing
+description: The external third-party verifier for agent-first APIs.
 ---
 
 # Documentation
 
-Test APIs with natural language and AI.
+An independent, deterministic, Ed25519-signed verdict on whether an agent-first
+API works as described — computed only from the target’s own published surfaces,
+and impossible for the verified fleet to game.
 
 ## Getting Started
 
 <CardGrid>
-  <Card href="/docs/quickstart" title="Quickstart">
-    Write your first test in 2 minutes.
+  <Card href="/self" title="See it self-grade">
+    api.qa grades api.qa 10/10 A+ through its own public protocols.
   </Card>
-  <Card href="/docs/natural-language" title="Natural Language">
-    Write tests in plain English.
+  <Card href="/docs/grade" title="Read a grade">
+    GET api.qa/{domain} — letter grade, AX score, and the FAIL punch list.
   </Card>
-  <Card href="/docs/generation" title="Test Generation">
-    Auto-generate from OpenAPI.
+  <Card href="/docs/threat-model" title="Why it can’t be gamed">
+    Goodhart-resistance: five verdict inputs, none writable by the target.
   </Card>
 </CardGrid>
 
-## Guides
+## Concepts
 
-- [Writing Tests](/docs/writing)
-- [Edge Case Discovery](/docs/edge-cases)
-- [CI/CD Integration](/docs/cicd)
-- [Contract Testing](/docs/contracts)
-- [Load Testing](/docs/load)
+- [The AX score (10 points)](/docs/ax-score)
+- [Goodhart threat model & mitigations](/docs/threat-model)
+- [Pinned-spec acceptance (the digest gate)](/docs/pinned-spec)
+- [Attestation & offline replay](/docs/attestation)
+- [The attestation ladder: advisory → attested → grant-bound](/docs/ladder)
+
+## Motions
+
+- [B2A: agents consume the verdict](/docs/b2a)
+- [B2A2D: the fleet’s definition of done is the deployed verifier](/docs/fleet)
+- [402 offers: attested-run and CI webhook](/docs/offers)
 
 ## Reference
 
 - [API Reference](/api)
 - [MCP Server](/mcp)
-- [CLI Reference](/docs/cli)
+- [CLI (autonomous-qa)](/docs/cli)

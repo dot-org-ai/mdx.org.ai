@@ -317,16 +317,70 @@ export class MDXDurableObject extends MDXDatabase {
 }
 
 /**
- * Default export for Workers
+ * Default export for Workers with edge caching
+ *
+ * Routes:
+ * - GET /stats        → Cached stats (60s TTL)
+ * - GET /list?type=X  → Cached list (60s TTL)
+ * - GET /thing/...    → Cached single thing (60s TTL)
+ * - POST /            → RPC batch (no cache)
+ * - WebSocket         → Streaming RPC (no cache)
+ *
+ * Cache is keyed by full URL. Invalidation via TTL or Cloudflare purge.
+ * For <10ms cache hits on read-heavy workloads.
  */
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
     const doName = url.hostname
+    const path = url.pathname
 
     const id = env.MDXDB.idFromName(doName)
     const stub = env.MDXDB.get(id)
 
+    // Cacheable GET endpoints
+    if (request.method === 'GET' && path !== '/') {
+      const cache = caches.default
+
+      // Check cache first
+      const cached = await cache.match(request)
+      if (cached) {
+        return cached
+      }
+
+      // Handle specific routes via DO RPC
+      let data: unknown
+      if (path === '/stats') {
+        data = await stub.stats()
+      } else if (path === '/list') {
+        const type = url.searchParams.get('type') || undefined
+        const limit = parseInt(url.searchParams.get('limit') || '100')
+        data = await stub.list({ type, limit })
+      } else if (path.startsWith('/thing/')) {
+        const thingUrl = decodeURIComponent(path.slice(7))
+        data = await stub.get(thingUrl)
+        if (!data) {
+          return new Response('Not found', { status: 404 })
+        }
+      } else if (path === '/$id') {
+        data = await stub.$id()
+      } else {
+        // Unknown GET path - forward to DO
+        return stub.fetch(request)
+      }
+
+      // Create cached JSON response
+      const response = new Response(JSON.stringify(data), {
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'public, max-age=60',
+        },
+      })
+      ctx.waitUntil(cache.put(request, response.clone()))
+      return response
+    }
+
+    // POST/WebSocket → RPC (no cache)
     return stub.fetch(request)
   },
 }

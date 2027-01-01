@@ -1,21 +1,25 @@
 ---
 $type: MCPServer
+$id: https://api.qa/mcp
 title: MCP Server
-description: AI-powered API testing for agents
+description: Let an agent read an independent, signed verdict on whether an agent-first API works as described.
 ---
 
 # MCP Server
 
-Let AI agents test and validate APIs.
+api.qa exposes the verifier as three MCP tools so an agent can grade a target,
+inspect its published surfaces, or run a pinned-spec acceptance — and act on the
+result. The verdict is derived only from the target’s own machine surfaces;
+nothing the target being graded controls can rewrite it.
 
 ## Installation
 
 ```json
 {
   "mcpServers": {
-    "apiqa": {
+    "api.qa": {
       "command": "npx",
-      "args": ["@api.qa/mcp"]
+      "args": ["autonomous-qa", "mcp"]
     }
   }
 }
@@ -23,61 +27,65 @@ Let AI agents test and validate APIs.
 
 ## Tools
 
-### `test_api`
+### `verify_domain`
 
-Run tests against an API.
+Grade a domain: letter grade (A+–F) + 10-point AX score + per-check verdicts +
+the evidence bundle. Remote mode returns an Ed25519-signed, replayable report.
 
 ```ts
 {
-  name: "test_api",
-  description: "Test an API endpoint",
+  name: "verify_domain",
+  description: "Return the external verdict for a domain — grade, AX score, per-check verdicts, attested evidence.",
   inputSchema: {
     type: "object",
     properties: {
-      method: { enum: ["GET", "POST", "PUT", "DELETE"] },
-      url: { type: "string" },
-      body: { type: "object" },
-      expectations: { type: "array", items: { type: "string" } }
+      domain: { type: "string", description: "Target domain, e.g. auto.dev" },
+      seed: { type: "number", description: "Optional sampling seed (recorded for replay)" }
     },
-    required: ["method", "url"]
+    required: ["domain"]
   }
 }
 ```
 
-### `generate_tests`
+### `discover_domain`
 
-Generate tests from API spec.
+Read a target’s published machine surfaces (llms.txt, agents.json, icp.json,
+OpenAPI, MCP declaration, 402 offers) without grading — the raw observation an
+evaluator agent uses to see what an API even offers.
 
 ```ts
 {
-  name: "generate_tests",
-  description: "Generate test cases from OpenAPI spec",
+  name: "discover_domain",
+  description: "Report a target's discoverable agent-first surfaces.",
   inputSchema: {
     type: "object",
     properties: {
-      openapi: { type: "string", description: "OpenAPI spec URL" },
-      coverage: { type: "array", items: { enum: ["happy-path", "edge-cases", "security"] } }
+      domain: { type: "string" }
     },
-    required: ["openapi"]
+    required: ["domain"]
   }
 }
 ```
 
-### `discover_edge_cases`
+### `verify_pinned_spec`
 
-Find edge cases AI thinks you missed.
+The acceptance gate a fleet cannot game. Verifies a target against a pinned
+golden scenario named by digest — refuses before probing if the supplied spec
+doesn’t hash to `expectedDigest`.
 
 ```ts
 {
-  name: "discover_edge_cases",
-  description: "Discover potential edge cases",
+  name: "verify_pinned_spec",
+  description: "Run pinned-spec acceptance; refuses on spec digest mismatch before any probe fires.",
   inputSchema: {
     type: "object",
     properties: {
-      endpoint: { type: "string" },
-      schema: { type: "object" }
+      target: { type: "string" },
+      specText: { type: "string", description: "The golden-scenario spec text" },
+      expectedDigest: { type: "string", description: "sha256 the spec must hash to" },
+      seed: { type: "number" }
     },
-    required: ["endpoint"]
+    required: ["target", "specText", "expectedDigest"]
   }
 }
 ```
@@ -85,22 +93,22 @@ Find edge cases AI thinks you missed.
 ## Usage Example
 
 ```
-User: Test the user creation endpoint
+User: We're about to integrate auto.dev's API. Is it any good for an agent?
 
-Agent: I'll test the POST /users endpoint.
+Agent: I'll read its external grade rather than trust the marketing page.
 
-[test_api: method="POST", url="/users", body={ name: "Test", email: "test@example.com" }, expectations=["status 201", "returns user id"]]
+[verify_domain: domain="auto.dev"]
 
-✅ Passed: Creates user successfully
-✅ Passed: Returns user ID
+Grade B · AX 8/10 · attested (Ed25519, replayable)
+FAILs (the punch list):
+  ✗ keyless-flow  — VIN decode requires an API key (agents can't trial it)
+  ✗ offers-402    — free-tier exhaustion returns 429, not a structured offer
 
-[discover_edge_cases: endpoint="POST /users"]
-
-Found potential edge cases to test:
-- Unicode characters in name
-- Very long email addresses
-- SQL injection attempts
-- Missing required fields
-
-Want me to run these additional tests?
+The grade is signed and the evidence bundle is embedded, so I can re-judge it
+offline before we commit. An agent can decode VINs here, but only after a
+keyed signup — that's the friction to weigh. Want me to check the specific
+endpoints we'd call, or run a pinned-spec acceptance against our own scenario?
 ```
+
+> Advisory local runs carry `attested: false`. Only the held-out deployed
+> service signs — its key never lives in a repo.

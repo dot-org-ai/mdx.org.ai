@@ -1,82 +1,51 @@
 # api.qa
 
-AI-Powered API Testing.
+The external third-party verifier for agent-first APIs.
 
 ## Overview
 
-Test your APIs with AI. Describe what your API should do in plain English, and let AI generate comprehensive test suites, find edge cases, and validate behavior.
+`api.qa/{domain}` returns a letter grade (A+–F) and a 10-point **AX score**
+computed **only** from a target’s own published machine surfaces — llms.txt,
+agents.json, icp.json, OpenAPI, MCP declaration, 402 offers. The verdict is
+deterministic, replayable, and Ed25519-signed.
 
-## Features
+The design premise is Goodhart-resistance: *a fleet whose reward is
+"api.qa-green" will attack the verifier before it fixes the product.* So api.qa
+is the fitness function held **outside** the fleet’s write access — a verdict
+that is a pure function of five inputs, none of them writable by the target
+being verified.
 
-- **Natural Language Tests** - Write tests in plain English
-- **AI Test Generation** - Automatically generate edge cases
-- **Contract Testing** - Validate API contracts and schemas
-- **Regression Detection** - Catch breaking changes automatically
-- **Load Testing** - Generate realistic traffic patterns
-- **Security Scanning** - Find vulnerabilities with AI
+## Why it can’t be gamed
 
-## How It Works
+- **Checks derived at run time** — no repo-local test files to rewrite.
+- **Pinned-digest gate** — acceptance names a sha256 digest, not a file path;
+  a mismatched spec refuses before any probe fires.
+- **Held-out signing key** — attested verdicts are signed by a deploy secret;
+  owning the code doesn’t let a fleet mint attested history.
+- **Seeded determinism + replay** — same evidence re-judges to the same grade;
+  no flake-mining, no overfitting to one run’s probes.
+- **Honesty caps** — a lying surface caps the grade at C.
 
-### Write Tests in English
+The anti-cheat core already works: 52 tests pass, and api.qa self-grades
+**10/10 A+** through its own public protocols (`/self`, loopback, zero network).
 
-```mdx
----
-$type: TestSuite
-api: https://api.example.com
----
+## Surfaces (one core, three mounts)
 
-# User API Tests
+- **Worker** — `GET api.qa/{domain}` grade pages, `GET /self`, `POST /verify`,
+  `GET /offers/attested-run` (the 402 boundary).
+- **CLI** — `npx autonomous-qa {domain}` (advisory, unsigned) and
+  `npx autonomous-qa verify <url> --spec … --expect-digest …`.
+- **MCP** — `verify_domain`, `discover_domain`, `verify_pinned_spec`.
 
-## Authentication
+The npm package is published as **`autonomous-qa`**.
 
-- Requests without an API key should return 401
-- Invalid API keys should return 403
-- Valid API keys should authenticate successfully
+## Offers
 
-## Create User
+Keyless public verification is free — that is the guarantee. Money enters at
+boundaries as structured 402 offers:
 
-- Creating a user with valid data should return 201
-- Email addresses must be valid format
-- Duplicate emails should return 409
-- Missing required fields should return 400 with details
-
-## Get User
-
-- Getting an existing user should return their profile
-- Getting a non-existent user should return 404
-- Users can only access their own private data
-```
-
-### AI Generates Test Cases
-
-```ts
-// AI generates these from your descriptions
-test('Requests without an API key should return 401', async () => {
-  const response = await fetch('https://api.example.com/users')
-  expect(response.status).toBe(401)
-})
-
-test('Email addresses must be valid format', async () => {
-  const invalidEmails = ['notanemail', 'missing@', '@nodomain', 'spaces in@email.com']
-  for (const email of invalidEmails) {
-    const response = await createUser({ email })
-    expect(response.status).toBe(400)
-    expect(response.body.error).toContain('email')
-  }
-})
-```
-
-### Discover Edge Cases
-
-```bash
-npx api.qa discover https://api.example.com
-
-# AI finds edge cases you didn't think of:
-# - What happens with unicode in names?
-# - What's the max length for fields?
-# - How does pagination handle empty results?
-# - What happens with concurrent updates?
-```
+- **attested-run** — $5 one-time, on-demand signed verdict with embedded evidence.
+- **ci-webhook** — $20/month, re-verify on every deploy.
 
 ## Getting Started
 
@@ -84,8 +53,6 @@ npx api.qa discover https://api.example.com
 npx mdxe dev examples/api.qa
 ```
 
-## Run Tests
-
-```bash
-npx api.qa test ./tests --api https://api.example.com
-```
+This example is the business-as-code (StoryBrand, Lean Canvas, landing, API,
+MCP, app) for api.qa. The implementation and its threat model live in the
+`api.qa` repo’s `DESIGN.md`.
