@@ -35,9 +35,20 @@ test('linked frontmatter survives MDXLD, the compiler, and the CLI with both exa
   const source = stringify(parse(launch)) + '\nimport "./does-not-exist.js"\n\n<DoNotExecute />\n'
   const result = compileSpec(source, { uri: 'launch.mdx', compiler })
   assert.deepEqual(result.feature, feature)
+  function expectedSteps(surface, title, other) {
+    return [
+      ['given', `I am on the ${surface} site`],
+      ['when', 'I read post "launch"'],
+      ['then', `the post API returns the title "${title}"`],
+      ['then', 'the MCP tool returns the same post and title'],
+      ['then', `the HTML home page shows that title and omits "${other}"`],
+      ['then', 'the Markdown home page follows the same rule'],
+      ['then', 'the JSON home page returns that title'],
+    ]
+  }
   assert.deepEqual(
-    result.cases.map((c) => c.steps[2].text),
-    ['the post API returns the title "Doors open Friday"', 'the post API returns the title "Doors open Monday"']
+    result.cases.map(({ steps }) => steps.map(({ phase, text }) => [phase, text])),
+    [expectedSteps('preview', 'Doors open Friday', 'Doors open Monday'), expectedSteps('production', 'Doors open Monday', 'Doors open Friday')]
   )
   const { $context, $id, $type, ...compact } = feature
   assert.equal($type, 'Feature')
