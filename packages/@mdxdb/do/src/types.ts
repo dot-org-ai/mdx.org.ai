@@ -6,6 +6,8 @@
  * @packageDocumentation
  */
 
+import type { MDXDatabaseRPC } from '@mdxdb/sqlite'
+
 // Re-export base types from @mdxdb/sqlite
 export type {
   Thing,
@@ -64,7 +66,7 @@ export interface ChildInfo {
 /**
  * Extended RPC interface for MDXDurableObject
  */
-export interface MDXDurableObjectRPC extends import('@mdxdb/sqlite').MDXDatabaseRPC {
+export interface MDXDurableObjectRPC extends MDXDatabaseRPC {
   // Context (parent DO relationship)
   /** Get parent DO's $id (null if root) */
   $context(): Promise<string | null>

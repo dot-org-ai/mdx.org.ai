@@ -66,7 +66,7 @@ class InMemoryVectorizeIndex implements VectorizeIndex {
     // Filter vectors by namespace and metadata
     const candidates: Array<{ id: string; vector: VectorizeVector; score: number }> = []
 
-    for (const [key, v] of this.vectors.entries()) {
+    for (const v of this.vectors.values()) {
       // Check namespace
       if (namespace && v.namespace !== namespace) {
         continue
@@ -141,10 +141,7 @@ class InMemoryVectorizeIndex implements VectorizeIndex {
     return namespace ? `${namespace}:${id}` : id
   }
 
-  private matchesFilter(
-    metadata: Record<string, string | number | boolean | string[]> | undefined,
-    filter: Record<string, unknown>
-  ): boolean {
+  private matchesFilter(metadata: Record<string, string | number | boolean | string[]> | undefined, filter: Record<string, unknown>): boolean {
     if (!metadata) return false
 
     for (const [key, value] of Object.entries(filter)) {
@@ -429,7 +426,7 @@ describe('@mdxdb/vectorize', () => {
         })
 
         expect(results).toHaveLength(2)
-        const urls = results.map(r => r.thingUrl)
+        const urls = results.map((r) => r.thingUrl)
         expect(urls).toContain('https://example.com/doc/1')
         expect(urls).toContain('https://example.com/doc/2')
         expect(urls).not.toContain('https://example.com/doc/3')
@@ -461,7 +458,7 @@ describe('@mdxdb/vectorize', () => {
         })
 
         expect(results.length).toBeGreaterThan(0)
-        expect(results.every(r => r.score >= 0.9)).toBe(true)
+        expect(results.every((r) => r.score >= 0.9)).toBe(true)
       })
 
       it('validates query embedding dimensions', async () => {
